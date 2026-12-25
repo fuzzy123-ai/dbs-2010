@@ -37,7 +37,7 @@ const ruhe=id=>{const a=AB[NR[id]];return a.y-parseFloat(getComputedStyle(a.el).
 
 // ---------- Kamerafahrt: vier Szenen, dazwischen ein kurzes Abdunkeln
 let szenen=[],sysWunsch=null,sysAlt=null,sysU=1;
-const SCHNITT=['getriebe','kraftweg','systeme'];                               // nach diesen Abschnitten wechselt die Szene in der Mitte des Übergangs
+const DUNKEL=.13,SCHNITT=['getriebe','kraftweg','systeme'];                               // nach diesen Abschnitten wechselt die Szene in der Mitte des Übergangs
 function kiste(name,seite,plus=0,f=null){const p=parts.find(q=>q.name===name&&(!seite||q.side===seite));if(!p)return kasten([1,0,-.9],[4,1.2,.9]);const a=p.box.min.toArray(),b=p.box.max.toArray();for(let i=0;i<3;i++){a[i]-=plus;b[i]+=plus;}f?.(a,b);return kasten(a,b);}
 const M_BOX=kasten([.80,.16,-.35],[1.60,.84,.35]),G_BOX=kasten([3.03,.15,-.30],[3.86,.60,.30]),Z_BOX=kasten([.42,.10,-.62],[3.95,.86,.62]);
 function baueFahrt(){
@@ -83,6 +83,9 @@ let ys=0,letztes=null,sprungNr=0,dunkel=0;
 function halte(y){const o=ort(y);if(o.u)return o.u<.5?yBei(o.id,1):AB[o.i+1].y;const P={drehung:[0,.31,.56,.88],explosion:[0,.4,.7,1],motor:[.5],getriebe:[.5],kraftweg:[0,...Array.from({length:10},(_,i)=>kwP(i))]}[o.id];if(!P)return yBei(o.id,.3);return yBei(o.id,P.reduce((a,b)=>Math.abs(b-o.p)<Math.abs(a-o.p)?b:a));}
 function nachziehen(dt){const y=klemm(scrollY,0,AB.at(-1).y);if(calm)return halte(y);const d=y-ys;if(Math.abs(d)<.4||app.sofort)return y;if(Math.abs(d)>V*4)return y;return ys+d*(1-Math.exp(-dt*(Math.abs(d)>V?7:10)));}
 
+// Bleibt das Scrollen genau im Szenenwechsel stehen, gleitet die Seite zum näheren Abschnitt weiter: dort wäre sonst nichts zu sehen
+let rastUhr=0;function raste(){clearTimeout(rastUhr);if(calm||app.tief||app.sofort)return;rastUhr=setTimeout(()=>{if(app.tief||!bereit||finger.size)return;const o=ort(scrollY);if(SCHNITT.includes(o.id)&&o.u>.5-DUNKEL-.05&&o.u<.5+DUNKEL+.05)scrollTo({top:o.u<.5?yBei(o.id,1):AB[o.i+1].y,behavior:'smooth'});},420);}
+addEventListener('scroll',raste,{passive:true});
 // ---------- Drehen und Zoomen von Hand: ein Versatz auf der Kamerafahrt, der beim Weiterscrollen verschwindet
 const hand={az:0,el:0,zoom:0},handZ={az:0,el:0,zoom:0};
 function handRuhe(f=0){for(const k in handZ)handZ[k]*=f;}
@@ -106,7 +109,7 @@ function zustand(o){
  const s=[n,zb,t>0,[weg.a,weg.b,weg.c].map(w=>w.value>=1?2:w.value>0?1:0),n==='auto'&&t===0&&(tasten?.offen()||tasten&&!tasten.fertig()),technikStand].join();if(s!==schluessel){schluessel=s;apply();}
  for(const k of BN){const b=BM[k];if(!b)continue;if(zb&&k===n){b.setze(o.id===n?o.p:0);b.pause?.(false);}else if(ist==='bereich:'+k){b.setze(o.id===k?1:0);b.pause?.(true);}}
  buehne.offen=n==='auto'?0:n==='zuMotor'?.75*rampe(u,0,.4):.75;buehne.schatten=n==='auto'?1:0;
- dunkel=SCHNITT.includes(o.id)&&o.u>0?1-Math.min(1,Math.abs(o.u-.5)*2/.62):0;
+ dunkel=SCHNITT.includes(o.id)&&o.u>0?1-Math.min(1,Math.abs(o.u-.5)/DUNKEL):0;
 }
 const VL=new B.THREE.Vector3();
 buehne.lage=(p,v)=>{if(art==='zuMotor'){v.copy(p.e).multiplyScalar(MOTOR.has(p.name)?1-rampe(uAlt,.05,.72):1+.55*uAlt);return;}if(art==='auto')v.copy(p.e).multiplyScalar(anteil(p,state.t));else v.set(0,0,0);};

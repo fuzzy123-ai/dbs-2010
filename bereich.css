@@ -68,7 +68,7 @@
 .ba-legende div{display:grid;grid-template-columns:44px 1fr;gap:6px 10px;align-items:center;font-size:14px;color:var(--dim)}.ba-legende i{height:7px;border-radius:4px}.ba-legende p{font-size:13px;line-height:1.4;margin-top:8px}
 .ba-kraftweg{gap:10px}
 /* Beschriftung am Bauteil */
-.schilder{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;contain:strict;z-index:0}.schilder.da{opacity:1}
+.schilder{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;contain:strict;z-index:0}.schilder.da{opacity:var(--bild,1)}
 .schilder svg{position:absolute;inset:0;width:100%;height:100%}.schilder path{fill:none;stroke:#ffffffa8;stroke-width:1}.schilder circle{fill:#fff}
 .schilder span{position:absolute;left:0;top:0;font-size:15px;line-height:26px;white-space:nowrap;color:var(--ink);padding:0 3px;text-shadow:0 0 4px #111,0 0 9px #111,0 1px 2px #000}
 .schilder b{display:none}
