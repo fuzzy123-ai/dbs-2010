@@ -50,6 +50,9 @@ export function neuePfeile(){const L=[];
  for(const[n,x,z]of[['vl',.92,.965],['vr',.92,-.965],['hl',DIFF[0],1.03],['hr',DIFF[0],-1.03]])L.push(pf('bremse-'+n,'bremse','gerade','strasse',{p:[x+.10,.030,z]}));
  L.push(pf('muffe','bewegung','doppel','getriebe'),pf('pedal','bewegung','doppel','kupplung',{p:[1.735,.34,.52]}),pf('lager','bewegung','doppel','kupplung',{p:[1.70,K0+.075,0]}));
  L.nach=Object.fromEntries(L.map(p=>[p.id,p]));return L;}
+/** Lage gerader Kraftpfeile zum Berührpunkt p: 1 = Spitze sitzt dort, 0 = Schaft beginnt dort. Druck- und Zahnpfeile stehen immer über Kolbenboden
+ *  oder Zahneingriff: abwärts enden sie dort, aufwärts (Motorbremse, am Tellerrad auch Rückwärtsgang) beginnen sie dort. So verschwindet keiner im Teil. */
+export const versatz=p=>(p.id.startsWith('druck')||p.id.startsWith('zahn'))&&p.a[1]<=0?1:0;
 const setz=(p,s,schub)=>{p.s=s;p.an=s>0;p.schub=schub;},norm=(v,x,y,z)=>{const l=Math.hypot(x,y,z)||1;v[0]=x/l;v[1]=y/l;v[2]=z/l;},dreh=(p,sinn,w)=>{p.an=sinn!==0;p.sinn=sinn||1;p.w=w;p.s=1;};
 /** Stellt Ort, Richtung und Stärke aller Pfeile. W Winkel der Wellen (lern/kraft.js winkel()), phi Kurbelwinkel, rate {pedal,muffe} Bewegung je Sekunde */
 export function pfeile(L,o,W,phi,bew={pedal:0,muffe:0,weg:{}}){

@@ -47,7 +47,7 @@ async function neu(kern){
  g.wer=(o,i)=>{const t=Satz.von(o,i);if(!t){const p=o.userData.part;if(!p)return null;return p.infoB??={schluessel:p.name,n:p.name,text:FACTS[p.name]||'',part:p};}
   if(t.infoB)return t.infoB;const s=t.eimer.satz,[a]=s==='motor'?motorArt(t):[t.name.replace(/^(Kardanwelle) .*/,'$1')],e=(s==='motor'?daten.motor.arten:daten.kraft.teile)[a]||[t.name,''];
   return t.infoB={schluessel:s==='motor'?a+'|'+t.name:t.name,n:e[0]+(s==='motor'&&t.zyl?', Zylinder '+t.zyl:''),text:fest(e[1]||''),teil:t,satz:s};};
- g.schilder=new Schilder(kern,g.kenn,g.wer);g.schilder.box.classList.add('ba-schilder');const spalten=g.schilder.spalten;g.schilder.spalten=function(S,A,ml,mr,rand){if(!this.reihen)return spalten.call(this,S,A,ml,mr,rand);let o=1e9,u=-1e9;for(let y=A.t;y<A.b;y+=4){if(rand(y,true)<1e8){o=Math.min(o,y);u=Math.max(u,y+26);}}reihen(S,A,o,u);};const zeilen=g.schilder.zeilen;g.schilder.zeilen=function(S,A,o,u){A.r-A.l>430?reihen(S,A,o,u):zeilen.call(this,S,A,o,u);};
+ g.schilder=new Schilder(kern,g.kenn,g.wer);g.schilder.box.classList.add('ba-schilder');const spalten=g.schilder.spalten;g.schilder.spalten=function(S,A,ml,mr,rand){if(!this.reihen)return spalten.call(this,S,A,ml,mr,rand);let o=1e9,u=-1e9;for(let y=A.t;y<A.b;y+=4){if(rand(y,true)<1e8){o=Math.min(o,y);u=Math.max(u,y+26);}}reihen(S,A,o,u);};const zeilen=g.schilder.zeilen;g.schilder.zeilen=function(S,A,o,u){A.b-A.t>300||A.r-A.l>430?reihen(S,A,o,u):zeilen.call(this,S,A,o,u);};
  /** Lernteil laden und zum Zeichnen vorbereiten */
  g.paket=n=>g.laden[n]??=(async()=>{const f=await modell(kern,n),w=(f.scene||f);if(n==='kraft')reihe(g,w);
   const ruhe=n==='motor'?new Set(['Motorblock','Zylinderköpfe','Laufbuchsen','Hauptlager','Zündkerzen','Steuergehäuse','Ölwanne','Zündspulen','Saugrohr','Ventildeckel']):null;
@@ -81,7 +81,7 @@ const RUND=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)if(
 export const sichthoehe=()=>document.documentElement.clientHeight;
 
 // ---------------------------------------------------------------- Kamera: feste Aufnahmen über dem Weg p, dazwischen weich. Dazu ein Versatz von Hand, der beim Weiterscrollen verschwindet
-export function schildrand(A,q=.115){const w=A.r-A.l,h=A.b-A.t;if(w<620)return{l:A.l,r:A.r,t:A.t+(h<330?16:30),b:A.b-(h<330?4:26)};const s=Math.min(128,w*q);return{l:A.l+s,r:A.r-s,t:A.t+10,b:A.b-10};}
+export function schildrand(A,q=.115){const w=A.r-A.l,h=A.b-A.t;if(w<620)return{l:A.l,r:A.r,t:A.t+(h<300?16:34),b:A.b-(h<300?4:30)};const s=Math.min(128,w*q);return{l:A.l+s,r:A.r-s,t:A.t+10,b:A.b-10};}
 /** sicht(hochkant,quer) -> [{p,d Richtung zur Kamera,pts Punkte im Bild,fov,mal,eng}] */
 export function kamerafahrt(kern,{sicht,flaeche,rand=A=>A}){
  const{THREE}=kern,hand={az:0,el:0,z:0},soll={az:0,el:0,z:0};let L=null,LK='',alt='',nah=null,vor=null,u=1,jetzt=null,nahP=null;
@@ -108,8 +108,8 @@ export function kopf(karte,{titel,text,teile,waehle,titelId}){
 
 // ---------------------------------------------------------------- Schilder in zwei Reihen über und unter einem langen Bauteil, nach ihrem Ort sortiert: so kreuzen sich keine Linien
 export function reihen(S,A,oben,unten){
- const L=[...S].sort((a,b)=>a.ay-b.ay),R=[[],[]],halb=L.reduce((a,s)=>a+s.b+26,0)/2;let w=0;for(const s of L){R[w+s.b/2<halb?0:1].push(s);w+=s.b+26;}for(const M of R)M.sort((a,b)=>a.ax-b.ax);
- R.forEach((M,r)=>{const y=r?Math.min(A.b-30,unten+34):Math.max(A.t+4,oben-62);let x=A.l+10;for(const s of M){s.x=Math.max(x,s.ax-s.b/2);x=s.x+s.b+26;}x=A.r-10;for(let i=M.length-1;i>=0;i--){const s=M[i];s.x=Math.min(s.x,x-s.b);x=s.x-26;s.y=y;s.kx=Math.min(s.x+s.b-8,Math.max(s.x+8,s.ax));s.ky=r?y-1:y+27;s.kn=0;}});}
+ const eng=A.r-A.l<430,gap=eng?12:26,L=[...S].sort((a,b)=>a.ay-b.ay),R=[[],[]],halb=L.reduce((a,s)=>a+s.b+gap,0)/2,platz=A.r-A.l-16,voll=[0,0];let w=0;for(const s of L){let r=w+s.b/2<halb?0:1;w+=s.b+gap;if(voll[r]+s.b>platz)r=1-r;if(voll[r]+s.b>platz){s.an=false;continue;}R[r].push(s);voll[r]+=s.b+gap;}for(const M of R)M.sort((a,b)=>a.ax-b.ax);
+ R.forEach((M,r)=>{const y=r?Math.min(A.b-26,unten+(eng?14:34)):Math.max(A.t+2,oben-(eng?40:62)),re=A.r-(eng?8:10);let x=A.l+(eng?8:10);for(const s of M){s.x=Math.max(x,s.ax-s.b/2);x=s.x+s.b+gap;}x=re;for(let i=M.length-1;i>=0;i--){const s=M[i];s.x=Math.min(s.x,x-s.b);x=s.x-gap;s.y=y;s.kx=Math.min(s.x+s.b-8,Math.max(s.x+8,s.ax));s.ky=r?y-1:y+27;s.kn=0;}});}
 
 // ---------------------------------------------------------------- Ein Abschnitt mit geöffnetem Bauteil
 /** cfg: id, titel, text, pakete, front [x0,x1], aussen(teil), heben(a), teil(paket,t), stelle(dt,neu), schilder [[Name,RegExp]], sicht(hochkant) -> {zu,offen,ende} je {d,pts,fov}, feld, dazu(element), takt(dt) */

@@ -5,7 +5,7 @@ import {stoff,tiefe,glas} from './technik-stoff.js';
 const HAUT=/^(Dach|Motorhaube|Heckdeckel|Kotflügel vorn|Seitenwand hinten|Tür|Seitenschweller|Frontschürze|Frontsplitter|Heckschürze|Heckdiffusor|Außenspiegel|Scheinwerfer|Rückleuchte|Frontscheibe|Heckscheibe|Seitenscheiben|Felge|Reifen)/;
 const hautGlas=glas(0xaab6c4,1),scheibe=glas(0xaab6c4,.45),innenGlas=glas(0xb8c2cc,.55);
 export class Haupt{
- constructor(kern,stilWerte){this.kern=kern;this.stilWerte=stilWerte;this.stoffe=new Map();this.stil=new Map();this.schnitt=false;this.lagen=new Map();this.dreher=[];
+ constructor(kern,stilWerte,klein=false){this.klein=klein;this.kern=kern;this.stilWerte=stilWerte;this.stoffe=new Map();this.stil=new Map();this.schnitt=false;this.lagen=new Map();this.dreher=[];
   this.schatten=kern.scene.children.find(o=>o.isMesh&&o.renderOrder===-1)||null;this.parts=kern.parts;this.B=new Map();
   for(const p of this.parts)for(const m of p.meshes)m.userData.eimer=null;}
  finde(name){return this.parts.filter(p=>p.name===name);}
@@ -16,8 +16,8 @@ export class Haupt{
  front(an){if(an===this.schnitt)return;this.schnitt=an;this.anwenden();}
  anwenden(){for(const p of this.parts){const s=this.stil.get(p)||null;p.node.visible=!!s;if(!s)continue;
    for(const m of p.meshes){const b=m.userData.mat,glasig=b.userData.kind==='glass';let t=m.userData.tiefe;
-    if(s==='geist'){const leuchte=/^(Scheinwerfer|Rückleuchte)/.test(p.name);m.visible=!leuchte||glasig;const innen=!this.istHaut(p);m.material=innen?innenGlas:/scheibe/.test(p.name)?scheibe:hautGlas;m.renderOrder=innen?6:11;
-     if(!t){t=m.userData.tiefe=new THREE.Mesh(m.geometry,tiefe);t.renderOrder=innen?5:10;t.matrixAutoUpdate=false;t.raycast=()=>{};m.add(t);}t.visible=true;m.layers.disable(1);}
+    if(s==='geist'){const leuchte=/^(Scheinwerfer|Rückleuchte)/.test(p.name);const zahl=m.geometry.index?.count||0;m.visible=(!leuchte||glasig)&&!(this.klein&&leuchte&&zahl>9e4);const innen=!this.istHaut(p);m.material=innen?innenGlas:/scheibe/.test(p.name)?scheibe:hautGlas;m.renderOrder=innen?6:11;
+     if(!t){t=m.userData.tiefe=new THREE.Mesh(m.geometry,tiefe);t.renderOrder=innen?5:10;t.matrixAutoUpdate=false;t.raycast=()=>{};m.add(t);}t.visible=!(this.klein&&(innen||p.name.startsWith('Felge')));m.layers.disable(1);}
     else{m.visible=true;if(t)t.visible=false;m.renderOrder=m.userData.order??0;m.material=this.stoffFuer(b,s,this.schnitt);glasig?m.layers.disable(1):m.layers.enable(1);}}}
   if(this.schatten){this.schatten.visible=!!this.schattenAn;this.schatten.material.opacity=.42;}this.kern.wake();}
  schattenAn=true;

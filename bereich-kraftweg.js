@@ -30,7 +30,10 @@ export async function start(kern){
  const eigen=Object.create(kern,{area:{get:flaeche},free:{value:flaeche},glide:{value(){}},frei:{value(){}}});
  const hole=()=>holen??=(async()=>{lade.hidden=false;lade.textContent='Der Kraftweg wird geladen';try{const[m,motor,kraft]=await Promise.all([import('./kraftweg.js'),modell(kern,'motor'),modell(kern,'kraft')]);kw=await m.kraftweg(eigen,{motor:motor.scene||motor,kraft:kraft.scene||kraft});lade.hidden=true;if(an)zeigen();kern.wake();}
   catch(e){console.error(e);holen=null;lade.textContent='Der Kraftweg konnte nicht geladen werden. ';knopf(lade,'Erneut versuchen',hole);}})();
- function zeigen(){kw.an();kw.waehle(-1,true);wahl=-2;if(selbst&&!ruhig&&!antrieb.laeuft)los();else if(antrieb.laeuft){if(!antrieb.wunsch)antrieb.schalte(2);antrieb.eingabe.gas=gas;}}
+ /** Erster Eindruck: Motor läuft, Gang ist drin, Kupplung zu, etwas Gas. Der Vorlauf bis dahin wird gerechnet, ohne ihn zu zeigen. Bei ruhiger Bewegung steht das Bild dabei still */
+ let standbild=false;
+ function vorlauf(){if(!antrieb.wunsch)antrieb.schalte(2);antrieb.eingabe.pedal=antrieb.eingabe.bremse=0;antrieb.eingabe.gas=gas;const w=antrieb.werte,ist=()=>w.laeuft&&w.gang===antrieb.wunsch&&w.gang&&w.kupplung==='zu'&&Math.abs(w.schlupf)<8&&w.momentMotor>40;let k=0;for(let i=0;i<500&&k<10;i++){antrieb.takt(.05);k=ist()?k+1:0;}}
+ function zeigen(){kw.an();kw.waehle(-1,true);wahl=-2;if(antrieb.laeuft||antrieb.startet||selbst){if(!antrieb.laeuft)los();vorlauf();if(ruhig&&!antrieb.halt){antrieb.halt=true;standbild=true;}}}
  function springe(i){const q=i<0?0:pBei(i);if(gehe)gehe(q);else setze(q);}
  const rgb=[0,0,0],css=(t,schub)=>{farbe(staerke(t),schub,rgb);return`rgb(${rgb.map(x=>Math.round(x*255)).join(' ')})`;};
  function schreibe(){
@@ -50,7 +53,7 @@ export async function start(kern){
  const bereich={karte,offen:.4,kamera:true,pBei,stufeBei,
   an(z={}){if(an)return;an=true;gehe=z?.gehe||null;if(z?.selbst===false)selbst=false;const w=z?.wirt;if(w&&karte.parentElement!==w)w.append(karte);else if(!karte.isConnected){karte.classList.add('allein');document.body.append(karte);}karte.hidden=false;if(z?.p!=null)p=klemm(z.p);
    autoVor=antrieb.automatik;antrieb.setze({last:'pruefstand',automatik:true,feinheit:33,motorlast:.3,thema:''});hole();if(kw)zeigen();passt();},
-  aus(){if(!an)return;an=false;kw?.aus();antrieb.eingabe.gas=0;antrieb.automatik=autoVor;KF.zurueck();if(karte.classList.contains('allein'))karte.hidden=true;kern.wake();},
+  aus(){if(!an)return;an=false;kw?.aus();antrieb.eingabe.gas=0;if(standbild){antrieb.halt=false;standbild=false;}antrieb.automatik=autoVor;KF.zurueck();if(karte.classList.contains('allein'))karte.hidden=true;kern.wake();},
   setze,hole,get bereit(){return!!kw;},get p(){return p;},get kw(){return kw;},zeigt:()=>'aus',passt,flaeche,aufnahme:KF.aufnahme,zieh:KF.zieh,zoome:KF.zoome,
   tipp(ray){if(!kw)return false;const v=kw.wahl;kw.tipp(ray);const i=kw.wahl;if(i===v)return false;kw.waehle(v,true);springe(i);return true;},
   taste(e){if(e.key==='Escape'&&wahl>=0){springe(-1);return true;}return false;}};

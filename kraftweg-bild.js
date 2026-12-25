@@ -76,7 +76,7 @@ export function glas(geo,ordnung,farbe,staerke){
  const g=new THREE.Group(),a=new THREE.Mesh(geo,new THREE.ShaderMaterial({colorWrite:false,transparent:true,side:THREE.DoubleSide,vertexShader:VG,fragmentShader:'void main(){gl_FragColor=vec4(0.);}',polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{c:{value:new THREE.Color(farbe)},k:{value:staerke}},vertexShader:VG,
   fragmentShader:`varying vec3 n,v;uniform vec3 c;uniform float k;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float f=1.-abs(dot(N,normalize(v)));gl_FragColor=vec4(c*(.7+.4*max(0.,N.y)),(.018+.030*max(0.,N.y)+.42*pow(f,3.4))*k);}`});
- const b=new THREE.Mesh(geo,m);a.renderOrder=ordnung;b.renderOrder=ordnung+1;a.raycast=b.raycast=()=>{};g.add(a,b);g.k=m.uniforms.k;return g;
+ const b=new THREE.Mesh(geo,m);a.renderOrder=ordnung;b.renderOrder=ordnung+1;a.raycast=b.raycast=()=>{};g.add(a,b);g.k=m.uniforms.k;g.c=m.uniforms.c;return g;
 }
 /** Straße unter der Hinterachse: körniger Asphalt, läuft unter dem Auto durch, blendet zum Rand aus */
 export function strasse(){

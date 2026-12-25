@@ -24,8 +24,10 @@ export async function start(kern){
    if(!g){s(0,'Leerlauf','kein Rad verbunden');s(1,'Drehmoment an den Rädern','keins');return false;}
    const r=T.g.KR.raten(g),i=r.werksangabe,A=3.70,ges=i*A;s(0,`${n} : ${zahl(i,2)} : ${zahl(A,2)}`,`${Math.round(n/ges)}${nb}U/min am Rad`);s(1,`${zahl(i,2)} × ${zahl(A,2)}`,`Drehmoment × ${zahl(ges,1)}`);return false;},
   schilder:[['Schwungrad',/^Schwungrad/],['Reibscheiben',/^Kupplungsscheibe/],['Druckplatte',/^Druckplatte/],['Tellerfeder',/^Tellerfeder/],['Ausrücklager',/^Ausrücklager/],['Kardanwelle, hier verkürzt',/^Kardanwelle/],['Eingangswelle',/^Eingangswelle/],['Schaltgabel',/^Schaltstange/],['Schiebemuffe',/^Schiebemuffe/],['Festrad',/^Festrad/],['Losrad',/^Losrad/],['Ausgangswelle',/^Ausgangswelle/],['Tellerrad',/^Tellerrad/],['Differenzial',/^Ausgleichsgehäuse/],['Synchronring',/^Synchronring/],['Kupplungsdeckel',/^Kupplungsdeckel/],['Zwischenplatte',/^Zwischenplatte/]],
-  nah:[['Ganz',()=>null],['Kupplung',h=>({d:h?[-.5,.5,1]:[-.36,.46,1.1],pts:K([2.555,.21,-.13],[2.80,.50,.14])})],['Zahnräder',h=>({d:h?[-.7,.75,.8]:[-.40,.72,.95],pts:h?K([3.10,.26,-.08],[3.56,.48,.12]):K([3.08,.25,-.10],[3.74,.49,.13])})]],
-  sicht(h){const alles=this.T.huelle(K([2.53,.20,-.16],[3.86,.55,.22])),zu=this.T.aussen(/^(Transaxle-Getriebe|Antriebswellen)$/,'zu');return[{p:0,d:h?[-.95,.6,.7]:[-.6,.45,1.1],pts:zu},{p:.36,d:h?[-.92,.72,.72]:[-.56,.60,1.1],pts:alles},{p:.75,d:h?[-.86,.72,.78]:[-.46,.60,1.15],pts:alles},{p:1,d:h?[-.76,.70,.86]:[-.34,.56,1.2],pts:alles}];},
+  nah:[['Übersicht',()=>null],['Kupplung',h=>({d:h?[-.5,.5,1]:[-.36,.46,1.1],pts:K([2.555,.21,-.13],[2.80,.50,.14])})],['Zahnräder',h=>({d:h?[-.7,.75,.8]:[-.40,.72,.95],pts:h?K([3.10,.26,-.08],[3.56,.48,.12]):K([3.08,.25,-.10],[3.74,.49,.13])})]],
+  /** offen steht zuerst das Getriebe groß im Bild, beim Weiterscrollen kommt die Kupplung davor dazu */
+  sicht(h){const alles=this.T.huelle(K([2.53,.20,-.16],[3.86,.55,.22])),get=this.T.huelle(K([3.0,.16,-.2],[3.87,.55,.2]),t=>!/^v/.test(this.teil('kraft',t))&&t.name!=='Eingangswelle','getriebe'),zu=this.T.aussen(/^(Transaxle-Getriebe|Antriebswellen)$/,'zu');
+   return[{p:0,d:h?[-.95,.6,.7]:[-.6,.45,1.1],pts:zu},{p:.38,d:h?[-1,.86,.62]:[-.62,.62,1.05],pts:get},{p:.64,d:h?[-.96,.84,.68]:[-.55,.60,1.1],pts:get},{p:.84,d:h?[-1,.52,.6]:[-.76,.52,.92],pts:alles},{p:1,d:h?[-.96,.52,.66]:[-.66,.50,1],pts:alles}];},
  };
  return abschnitt(kern,cfg);
 }
