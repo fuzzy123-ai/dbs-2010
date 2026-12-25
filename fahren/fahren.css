@@ -1,0 +1,69 @@
+/* Bereich Fahren: baut auf der vorhandenen Leiste auf (Farben und Tasten aus index.html) */
+#fa-sicht{margin-left:auto}#fa-sicht button[aria-pressed=true]{background:var(--line);border-color:var(--ink)}
+.fa{flex:1 1 100%;display:flex;flex-direction:column;gap:8px}
+.fa-kopf{display:flex;gap:6px;align-items:center;justify-content:space-between}.fa-tabs,.fa-rechts,.fa-roll{display:flex;gap:4px}.fa-roll{flex:1;min-width:0;justify-content:space-between}
+.fa-tabs button{padding:0 12px;color:var(--dim);border-radius:9px 9px 0 0;border-bottom:2px solid transparent}.fa-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.fa-n{padding:0 12px;color:var(--dim)}.fa-n[aria-pressed=true]{color:var(--ink)}
+.fa-inhalt[hidden]{display:none}
+.fa-reihe{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;align-content:center;min-height:108px}
+.fa-block{display:flex;gap:4px;align-items:center}.fa-block>span,.fa-regler>span{color:var(--dim);font-size:14px;margin-right:4px;white-space:nowrap}
+.fa-wahl{display:flex;border:1px solid var(--line);border-radius:10px}.fa-wahl button{padding:0 11px;border-radius:8px}.fa-wahl button[aria-pressed=true]{background:var(--line);border-color:var(--ink)}
+.fa button.fa-t{border-color:var(--line);padding:0 12px}.fa button.fa-t[aria-pressed=true]{border-color:var(--ink);background:var(--line)}
+.fa button.main{border-color:transparent;padding:0 14px}
+.fa-regler{display:flex;align-items:center;gap:4px;flex:0 1 270px}.fa-regler input{margin:0 4px;min-width:90px}.fa-regler output{width:7ch;color:var(--ink)}
+/* Fahrerpult */
+.fa-pult{display:flex;gap:18px;align-items:center;width:100%}
+.fa-pedale{display:flex;gap:6px}
+.fa-pedal{position:relative;width:64px;height:106px;border:1px solid var(--line);border-radius:10px;background:#0000002e;touch-action:none;cursor:pointer;overflow:hidden;user-select:none;-webkit-user-select:none}
+.fa-pedal i{position:absolute;left:10px;right:10px;top:8px;height:42px;border-radius:7px;background:linear-gradient(#ffffff14,#0000),#33373c;border:1px solid #6a7077;transform:translateY(calc(var(--w,0)*28px))}
+.fa-pedal i::before{content:"";position:absolute;inset:8px 7px;background:repeating-linear-gradient(#0000 0 5px,#8a9198 5px 7px);opacity:.55}
+.fa-pedal[data-an] i{border-color:var(--ink)}
+.fa-pedal b{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:500;color:var(--dim);line-height:1}
+.fa-pedal::after{content:"";position:absolute;left:0;bottom:0;width:3px;height:100%;background:var(--mark);transform-origin:top;transform:scaleY(var(--w,0))}
+.fa-gasse{position:relative;display:grid;grid-template-columns:repeat(4,46px);grid-template-rows:52px 52px;border:1px solid var(--line);border-radius:10px;background:#0000002e}
+.fa-gasse svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.fa-gasse button{padding:0;font-size:17px;font-weight:600;color:var(--dim);z-index:1;border-radius:9px;min-height:0;text-shadow:0 0 5px #1e2023,0 0 5px #1e2023}.fa-gasse button[aria-pressed=true]{color:var(--ink)}
+.fa-gasse em{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid var(--mark);pointer-events:none}
+.fa-stapel{display:grid;grid-template-columns:auto auto;gap:6px}.fa-stapel .main{grid-column:1/-1}
+.fa-lenk{flex:1;min-width:170px;max-width:420px;margin-left:auto;display:flex;flex-direction:column;gap:2px}.fa-lenk>div{display:flex;align-items:center}.fa-lenk input{margin:0 8px 0 0}.fa-lenk span{color:var(--dim);font-size:14px}.fa-lenk output{width:auto;color:var(--ink);margin-left:auto;text-align:right}
+/* Zahlen und Hinweis über dem Bild */
+#fa-stand{position:fixed;left:24px;right:24px;bottom:calc(var(--dock) + 14px);display:flex;align-items:flex-end;gap:18px;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000c,0 0 2px #000a}
+#fa-stand::before{content:"";position:absolute;inset:-34px -24px -16px;background:linear-gradient(#0000,#0b0c0e99);z-index:-1}
+#fa-stand p{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}#fa-stand .z{font-size:22px;font-weight:600;line-height:1.1;min-width:5.2ch}#fa-stand .z small{font-size:14px;font-weight:500;color:var(--dim)}
+#fa-stand #fa-hinweis{flex:1;text-align:right;white-space:normal;line-height:1.35;text-wrap:balance}
+#fa-tipp{position:fixed;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--plane);backdrop-filter:blur(10px);pointer-events:none;z-index:4;font-size:15px;line-height:1.35}
+#fa-tipp b{font-weight:600}#fa-tipp span:not(:empty){margin-left:8px;color:var(--dim)}#fa-tipp div{color:var(--dim);font-size:14px}#fa-tipp div:empty{display:none}
+/* kleines Bild: Rahmen um das zweite Kamerabild */
+#fa-bild{position:fixed;right:24px;top:20px;width:250px;height:167px;border:1px solid #ffffff40;border-radius:3px;pointer-events:none;z-index:1}#fa-bild button{position:absolute;right:0;top:0;width:44px;padding:0;pointer-events:auto;font-size:22px;text-shadow:0 0 4px #000}#fa-bild span{position:absolute;left:10px;bottom:7px;font-size:13px;text-shadow:0 0 4px #000,0 0 2px #000}
+#fa-hilfe{z-index:3;background:var(--solid)}#fa-hilfe h2{margin:0 0 8px;font-size:20px;font-weight:600}#fa-hilfe dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px;font-size:15px}#fa-hilfe dt{font-weight:600;white-space:nowrap}#fa-hilfe dd{margin:0;color:var(--dim)}#fa-hilfe button{border-color:var(--line)}
+body[data-bereich=fahren] canvas{cursor:default}body[data-bereich=fahren] canvas.greifbar{cursor:pointer}body[data-bereich=fahren] canvas.greift{cursor:grabbing}
+body.fa-innen header{opacity:0}
+@media(min-width:761px) and (max-width:1180px) and (min-height:481px){.fa-stapel{grid-template-columns:auto}.fa-stapel .main{grid-column:auto}.fa-stapel button{min-height:44px}.fa-pult{gap:12px}.fa-reihe.pult{min-height:144px}}
+@media(max-width:760px) and (min-height:481px){
+ body[data-bereich=fahren] header{opacity:0}
+ #fa-sicht{position:fixed;left:8px;right:8px;top:8px;margin:0;z-index:2;overflow-x:auto;scrollbar-width:none;background:var(--plane);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:3px;justify-content:space-between;gap:0}#fa-sicht button{padding:0 8px;font-size:14px}
+ body[data-bereich=fahren] #mode{flex:1 0 100%}body[data-bereich=fahren] #mode button{flex:1}
+ .fa{gap:6px}.lang{display:none}.fa-kopf{gap:0}.fa-roll{overflow-x:auto;scrollbar-width:none;gap:0}.fa-roll>*{flex:none}.fa-tabs{gap:0}.fa-tabs button,.fa-n{padding:0 9px;font-size:14px}.fa-rechts{gap:0}.falte{width:44px;padding:0!important;font-size:18px!important}
+ .fa-reihe{gap:6px 10px;height:220px;min-height:0;align-content:flex-start;overflow-y:auto;scrollbar-width:none}.fa-reihe.pult{overflow:visible}
+ .fa-pult{flex-wrap:wrap;gap:6px 5px;justify-content:space-between}.fa-pedale{display:contents}.fa-pedal{height:120px;flex:1 1 48px;width:auto;max-width:74px}.fa-pedal b{font-size:12px;letter-spacing:-.01em}
+ .fa-pedal[data-k=kupplung]{order:0}.fa-mitte{order:1}.fa-pedal[data-k=bremse]{order:2}.fa-pedal[data-k=gas]{order:3}
+ .fa-gasse{grid-template-columns:repeat(4,44px);grid-template-rows:59px 59px}
+ .fa-stapel{order:4;display:flex;flex:1 1 100%}.fa-stapel button{flex:1;padding:0 6px!important;font-size:14px;min-width:0}
+ .fa-lenk{order:5;flex:1 1 100%;max-width:none;flex-direction:row;align-items:center;gap:8px}.fa-lenk>div:last-child{flex:1}.fa-lenk output{display:none}
+ .fa-regler{flex:1 1 100%}.fa-regler>span{width:7em}
+ #fa-stand{left:14px;right:14px;gap:12px;bottom:calc(var(--dock) + 8px)}#fa-stand .z{font-size:18px;min-width:0}#fa-stand .z small{font-size:13px}#fa-stand #fa-hinweis{font-size:15px;line-height:1.25}
+ #fa-bild{right:8px;top:66px;width:156px;height:104px}#fa-hilfe{left:8px;right:8px;width:auto;top:66px}
+}
+@media(max-height:480px){
+ .falte{display:none}
+ body[data-bereich=fahren] header{opacity:0}
+ #fa-sicht{position:fixed;left:50%;transform:translateX(-50%);top:6px;margin:0;z-index:2;background:var(--plane);border:1px solid var(--line);border-radius:12px;padding:2px;gap:0}#fa-sicht button{padding:0 9px;font-size:14px}
+ .lang{display:none}#feld,.fa,.fa-inhalt{flex:none;display:flex;flex-wrap:nowrap;flex-direction:row;align-items:center;gap:8px}.fa-kopf,.fa-roll{display:contents}.fa-tabs{order:1}.fa-inhalt{order:2}.fa-rechts{order:3}.fa-tabs button,.fa-n{padding:0 9px}
+ .fa-reihe{flex-wrap:nowrap;min-height:0;gap:10px}.fa-regler{flex:none;width:290px}.fa-pult{gap:8px}.fa-stapel{display:flex}.fa-lenk{flex:none;width:300px;max-width:none;flex-direction:row;align-items:center}.fa-lenk>div:last-child{flex:1}.fa-lenk output{display:none}.fa-lenk span{margin-right:8px}
+ #fa-pultquer{position:fixed;left:10px;right:10px;bottom:calc(var(--dock) + 8px);z-index:1;pointer-events:none;display:flex;gap:6px;align-items:flex-end}#fa-pultquer>*{pointer-events:auto}
+ #fa-pultquer .fa-pedal{width:68px;height:116px;background:#1416189c}#fa-pultquer .fa-ql{margin-right:auto;display:flex;flex-direction:column;gap:6px;pointer-events:none}.fa-ql>div{display:flex;gap:6px;align-items:flex-end}.fa-ql>div>*{pointer-events:auto}#fa-pultquer button.fa-t,#fa-pultquer button.main{border-radius:10px;padding:0 12px;border:1px solid var(--line)}#fa-pultquer button.fa-t{background:#1416189c}#fa-pultquer button.fa-t[aria-pressed=true]{border-color:var(--ink);background:#33373ce0}#fa-pultquer button.main{min-width:126px;border-color:transparent}
+ #fa-stand::before{display:none}
+ .fa-gasse{grid-template-columns:repeat(4,44px);grid-template-rows:46px 46px;background:#1416189c}
+ #fa-stand{left:0;right:0;top:58px;bottom:auto;justify-content:center;gap:16px}#fa-stand .z{font-size:16px;min-width:0}#fa-stand #fa-hinweis{flex:none;max-width:44vw;text-align:left;font-size:14px}
+ #fa-bild{right:10px;top:8px;width:168px;height:112px}
+ #fa-hilfe{left:50%;transform:translateX(-50%);right:auto;top:8px;width:min(520px,92vw);max-height:calc(100vh - 80px)}
+}

@@ -1,0 +1,12 @@
+Verwendete Bausteine
+
+three.js 0.188.0 (fremd/three)
+MIT-Lizenz, Copyright three.js authors, voller Text in fremd/three/LICENSE
+
+meshoptimizer, Decoder (fremd/three/addons/libs/meshopt_decoder.module.js)
+MIT-Lizenz, Copyright Arseny Kapoulkine
+
+Hanken Grotesk (fremd/schrift)
+SIL Open Font License 1.1, Copyright The Hanken Grotesk Project Authors, voller Text in fremd/schrift/OFL.txt
+
+3D-Modell und Website: privates, nicht kommerzielles Lernprojekt. Kein Angebot des Herstellers und nicht mit ihm verbunden.

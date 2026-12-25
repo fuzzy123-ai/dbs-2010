@@ -1,0 +1,200 @@
+/* Seite zum Scrollen: ein festes 3D-Bild, darüber Abschnitte aus normalem HTML. Dunkles Studio, eine Akzentfarbe. */
+:root{color-scheme:dark;--bg:#131416;--pool:#3d4045;--ink:#f1f2f3;--dim:#b3b8be;--plane:#1e2023e0;--solid:#1e2023;--line:#ffffff24;--on:#f1f2f3;--onink:#141517;--mark:#d9141e;--dock:0px;--top:70vh;
+ --rand:clamp(20px,4.4vw,72px);--spalte:clamp(300px,27vw,392px);--schrift:"Hanken Grotesk","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);overflow-x:hidden;scrollbar-gutter:stable;scrollbar-color:#54585e var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 17px/1.5 var(--schrift);-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;height:100vh;height:100lvh;z-index:-2;background:radial-gradient(ellipse 75% 62% at 50% 52%,var(--pool),var(--bg))}
+[hidden]{display:none!important}
+.nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sprung{position:fixed;left:16px;top:-60px;z-index:9;padding:12px 18px;border-radius:9px;background:var(--on);color:var(--onink)}.sprung:focus{top:12px}
+#mass{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+canvas#view{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px;opacity:0;-webkit-user-select:none;user-select:none}
+body.da canvas#view{opacity:var(--bild,1)}
+/* Nahansichten laufen vor dem Text ins Dunkle aus */
+body:not(.tief)[data-ab=systeme] canvas#view{-webkit-mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22));mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22))}
+body.zieht canvas#view{cursor:grabbing}body.tief canvas#view{touch-action:none}
+
+/* Text und Knöpfe */
+h1,h2{margin:0;font-weight:600;line-height:1.06;letter-spacing:-.012em;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,82px)}h2{font-size:clamp(28px,2.9vw,44px)}
+main p{margin:.55em 0 0;color:var(--dim);text-wrap:pretty}
+button,.haupt,select{font:500 16px/1.1 var(--schrift);min-height:46px;padding:0 16px;border:1px solid #ffffff2e;border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+button{white-space:nowrap}a{color:inherit}
+.haupt{display:inline-flex;align-items:center;justify-content:center;background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600;text-decoration:none;padding:0 22px}
+button[aria-pressed=true]{background:#ffffff26;border-color:#ffffff8c}
+button:disabled{opacity:.4;cursor:default}
+@media(hover:hover){:where(.tafel button:not(:disabled):not(.haupt):not(.bf *)):hover,select:hover{border-color:#ffffff80}.haupt:hover{background:#fff}}
+.bf button{border-color:#0000}
+:focus-visible{outline:2px solid var(--mark);outline-offset:3px}
+.klein{font-size:14.5px;line-height:1.5}#schluss .klein{margin-top:22px}
+.leiste{display:flex;align-items:center;gap:10px;margin-top:18px}
+select{appearance:none;flex:1;padding-right:38px;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f1f2f3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 15px center}
+option,optgroup{background:#1e2023;color:var(--ink)}
+
+/* Abschnitte: Höhe = Weg beim Scrollen, .halt bleibt darin stehen. Klicks gehen durch auf das 3D-Bild, nur Tafeln nehmen sie an. */
+main{position:relative;z-index:1;pointer-events:none}
+main>section{position:relative;height:var(--h);scroll-margin-top:calc(var(--ruhe,0)*(100svh - var(--h)))}
+#start{--h:100vh;--h:100svh}#drehung{--h:440vh;--h:440svh}#animation{--h:170vh;--h:170svh;--ruhe:.35}#explosion{--h:380vh;--h:380svh}#teile{--h:210vh;--h:210svh;--ruhe:.35}
+#motor{--h:300vh;--h:300svh;--ruhe:.52}#getriebe{--h:300vh;--h:300svh;--ruhe:.52}#kraftweg{--h:760vh;--h:760svh}#systeme{--h:220vh;--h:220svh;--ruhe:.35}#schluss{--h:100vh;--h:100svh}
+.halt{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
+.tafel{position:absolute;left:var(--rand);top:50%;transform:translateY(-50%);width:var(--spalte);pointer-events:auto;opacity:var(--da,0)}
+.tafel.stumm{pointer-events:none}
+.tafel:focus-within{opacity:max(var(--da,0),.01)}
+/* Texte, die sich innerhalb eines Abschnitts ablösen */
+.abfolge{pointer-events:none}.abfolge .satz{position:absolute;left:0;bottom:0;width:100%;opacity:0;transition:opacity .35s}.abfolge .satz.an{opacity:1}
+#start .tafel,#drehung .tafel,#explosion .tafel{top:auto;bottom:clamp(28px,6svh,64px);transform:none;width:min(560px,calc(100% - 2*var(--rand)))}
+#drehung .tafel,#explosion .tafel{width:min(430px,calc(100% - 2*var(--rand)))}
+#start .tafel{width:calc(100% - 2*var(--rand))}
+#start p{font-size:clamp(17px,1.35vw,20px);margin-top:.7em}
+.weiter{position:absolute;right:0;bottom:2px;display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:500}
+.weiter svg{animation:tipp 2.6s ease-in-out infinite}@keyframes tipp{0%,55%,100%{transform:none}75%{transform:translateY(5px)}}
+body:not(.da) .weiter{visibility:hidden}
+/* Laden: ruhige Linie, danach weg */
+#laden{position:absolute;right:0;bottom:6px;width:min(240px,40vw);font-size:14.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#laden i{display:block;height:2px;margin-bottom:9px;background:linear-gradient(var(--ink),var(--ink)) 0/calc(var(--p,0)*100%) 100% no-repeat #ffffff24}
+#laden button{pointer-events:auto;margin-top:8px}
+
+.tasten{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tasten button{padding:0 13px;font-size:15.5px}
+#tasten{display:grid;grid-template-columns:repeat(3,1fr)}#tasten button{padding:0 4px;font-size:15px}
+.tasten .lenk{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;margin-top:4px;font-size:15.5px}
+:where(main) input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--on);background:none;cursor:pointer;touch-action:none}
+.neben{margin:0;font-size:15px;line-height:1.35}
+.mehr{margin-top:14px;border-color:#0000;padding:0;text-decoration:underline;text-decoration-color:#ffffff59;text-underline-offset:5px;text-decoration-thickness:1px}
+@media(hover:hover){.mehr:not(:disabled):hover{border-color:#0000;text-decoration-color:var(--ink)}}
+
+/* Einzelteile */
+.wahl{gap:8px}.wahl button{flex:none;width:46px;padding:0;display:grid;place-items:center}
+#teil-info{margin-top:20px;min-height:236px}
+#teil-info h3{margin:0;font-size:24px;line-height:1.15;font-weight:600}#teil-info dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:14px 0 0;font-size:15px}#teil-info dt{color:var(--dim)}#teil-info dd{margin:0;font-variant-numeric:tabular-nums}
+#teil-info .leiste{margin-top:16px}#teil-info button,#teil-info a.zu{min-height:44px;font-size:15px}
+/* Systeme */
+#sys-tasten button{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;font-size:15px}
+#sys-tasten button::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;background:var(--f)}
+#sys-info{margin-top:18px;min-height:190px}#sys-info h3{margin:0;font-size:22px;font-weight:600;line-height:1.2}#sys-info p{font-size:16px;line-height:1.45}
+/* Kraftweg */
+#kw-text{min-height:246px}#kw-text h2{font-size:clamp(25px,2.3vw,36px);line-height:1.1;letter-spacing:-.012em}#kw-text p{font-size:16px;line-height:1.45}
+#kw-stufen{display:flex;gap:4px;list-style:none;margin:14px 0 0;padding:0}
+#kw-stufen li{flex:1}#kw-stufen button{position:relative;width:100%;min-height:32px;padding:0;border:0}#kw-stufen button::before{content:"";position:absolute;left:0;right:0;top:14px;height:3px;border-radius:2px;background:#ffffff33}#kw-stufen button.war::before{background:#ffffff8c}#kw-stufen button[aria-current=step]::before{background:var(--mark);top:13px;height:5px}
+#kw-stufen span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fahrt{display:grid;grid-template-columns:auto auto 1fr;gap:8px 10px;align-items:center;margin-top:14px}
+.fahrt .gang{display:flex;align-items:center;border:1px solid #ffffff2e;border-radius:10px}.fahrt .gang button{border:0;width:44px;padding:0;font-size:20px}.fahrt .gang output{min-width:74px;text-align:center;font-weight:500;font-size:15.5px}
+.fahrt label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;grid-column:1/-1;font-size:15.5px}
+.fahrt .an{min-width:112px}
+
+/* Kleine Steuerung: das Bedienfeld aus antrieb.js in einer schmalen Spalte */
+.steuer{margin-top:16px}
+@media(min-width:761px) and (min-height:481px){
+ .steuer .bf{--h:138px;grid-template-areas:var(--hoch);grid-template-columns:var(--hochsp);gap:12px 10px}
+ .steuer .bf-satz{white-space:normal;min-height:44px;font-size:15.5px}
+ .steuer .bf-anz{height:138px;grid-template:1fr auto/138px minmax(0,1fr);gap:8px 16px}.steuer .bf-uhr{grid-row:1/3}
+ .steuer .bf-werte{display:flex;justify-content:flex-start}.steuer .bf .bf-start{grid-row:2;padding:0 10px}
+ .steuer .bf-wert{line-height:28px;white-space:nowrap}.steuer .bf-wert:nth-child(n+3){display:none}
+ .steuer .bf .bf-zeit{grid-area:auto/1/auto/-1;min-height:0}
+ .steuer .bf.allein{grid-template-columns:minmax(0,1fr) 104px}.steuer .bf.allein .bf-wert:nth-child(n+2){display:none}.steuer .bf .bf-start{white-space:normal}
+ .steuer .bf-fuss{font-size:13.5px}
+}
+
+/* Kopf und Wegweiser */
+#kopf{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) var(--rand) 0;pointer-events:none}
+#kopf>*{pointer-events:auto}
+#kopf .name{display:flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none;letter-spacing:.01em}
+#wege-auf{display:none}
+#wege{position:fixed;right:calc(var(--rand)*.42);top:50%;transform:translateY(-50%);z-index:5}
+#wege ol{list-style:none;margin:0;padding:0}
+#wege a{position:relative;display:flex;align-items:center;justify-content:flex-end;height:34px;min-width:34px;padding-right:22px;text-decoration:none;font-size:14.5px;font-weight:500;color:var(--dim)}
+#wege a::after{content:"";position:absolute;right:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#ffffff70;transition:height .2s,margin .2s,background .2s}
+#wege span{opacity:0;transition:opacity .2s;text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+#wege:hover span,#wege:focus-within span{opacity:1}
+#wege a[aria-current]{color:var(--ink)}#wege a[aria-current]::after{height:22px;margin-top:-11px;border-radius:3px;background:var(--mark)}
+@media(hover:hover){#wege a:hover{color:var(--ink)}}
+
+/* Vollbildbereich (Cockpit, Technik): eigene Leiste, die Seite dahinter ist gesperrt */
+html.fest{overflow:hidden}
+body.tief main,body.tief #kopf,body.tief #wege{visibility:hidden}
+#zurueck{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));z-index:7;display:flex;align-items:center;gap:11px;background:var(--plane);backdrop-filter:blur(14px)}
+body:not(.tief) :is(#dock,#karte,#fa-stand,#fa-pultquer,#fa-sicht,#fa-hilfe,#fa-tipp){display:none!important}
+#dock{position:fixed;z-index:4;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(1216px,calc(100% - 32px));background:var(--plane);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#feld{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.karte{position:fixed;z-index:4;right:24px;top:20px;width:min(376px,calc(100% - 48px));max-height:calc(var(--top) - 40px);overflow:auto;background:var(--plane);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:16px}
+/* Grundformen, wie die Bereiche sie erwarten: ohne Gewicht (:where), damit ihre eigenen Regeln gewinnen */
+#dock,.karte,:where(#fa-stand,#fa-pultquer,#fa-sicht,#fa-hilfe){font-size:16px;line-height:1.45}
+:where(#dock,.karte,#fa-stand,#fa-pultquer,#fa-sicht,#fa-hilfe) button{font:500 15px/1 var(--schrift);min-height:44px;padding:0 14px;border-color:#0000;border-radius:9px;flex:none}
+:where(#dock,.karte,#fa-hilfe) p{color:inherit;margin:1em 0}:where(#dock,.karte,#fa-hilfe) h2{font-size:22px;line-height:1.15;letter-spacing:0}
+:where(#dock,.karte) button.main{background:var(--on);color:var(--onink);min-width:148px}
+:where(#dock,.karte) button[aria-pressed=true]{background:var(--line);border-color:var(--ink)}
+:where(#dock,.karte) .group{display:flex;gap:4px}
+:where(#dock,.karte,#fa-stand,#fa-pultquer) output{flex:none;width:6ch;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+:where(#dock,.karte) input[type=range]{flex:1;margin:0 8px;accent-color:var(--mark)}
+@media(hover:hover){:where(#dock,.karte,#fa-sicht,#fa-hilfe) button:hover{background:var(--line)}:where(#dock,.karte) button.main:hover{background:var(--on);opacity:.88}}
+progress{width:min(280px,70vw);height:6px;accent-color:var(--mark)}
+#meldung{position:fixed;z-index:8;left:50%;bottom:calc(24px + var(--dock));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:12px 18px;border-radius:12px;background:var(--solid);border:1px solid var(--line);font-size:15.5px}
+/* Beschriftung am Modell auf der Seite: unter den Tafeln, nur wo Platz ist */
+body:not(.tief) .schilder{z-index:0}body:not(.tief):not(.schilder-an) .schilder{display:none}
+
+/* Handy hoch: Text und Tasten unten im Daumenbereich, das Auto darüber */
+@media(max-width:760px){
+ body{font-size:16px}
+ #kopf{padding-top:max(8px,env(safe-area-inset-top))}
+ #wege-auf{display:flex;align-items:center;gap:9px;border-color:#0000;padding:0 0 0 12px;font-size:15.5px}
+ #wege-auf[aria-expanded=true] svg{transform:rotate(180deg)}
+ #wege{visibility:hidden;opacity:0;left:0;right:0;top:0;transform:none;background:var(--solid);border-bottom:1px solid var(--line);padding:calc(max(8px,env(safe-area-inset-top)) + 48px) var(--rand) 14px;z-index:4;transition:opacity .18s,visibility .18s}
+ #wege.auf{visibility:visible;opacity:1}
+ #wege ol{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;grid-auto-flow:column;grid-template-rows:repeat(5,48px)}
+ #wege a{height:48px;justify-content:flex-start;padding:0;font-size:17px;color:var(--ink)}#wege span{opacity:1}#wege a::after{display:none}
+ #wege a[aria-current]{text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:3px;text-underline-offset:7px}
+}
+@media(max-width:760px) and (min-height:481px){
+ body:not(.tief)[data-ab=systeme] canvas#view{-webkit-mask-image:linear-gradient(to bottom,#000 var(--modell,50%),#0000 calc(var(--modell,50%) + 46px));mask-image:linear-gradient(to bottom,#000 var(--modell,50%),#0000 calc(var(--modell,50%) + 46px))}
+ h1{font-size:clamp(36px,10.6vw,56px)}h2{font-size:clamp(25px,7vw,34px)}
+ .tafel,#start .tafel,#drehung .tafel,#explosion .tafel{left:var(--rand);right:var(--rand);width:auto;top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none}
+ #start .tafel{bottom:max(28px,env(safe-area-inset-bottom))}#start p{max-width:22em}
+ .weiter{position:static;margin-top:16px}#laden{position:static;margin-top:28px;width:100%}body.da #start .tafel{padding-bottom:0}
+ .abfolge .satz{min-height:128px}
+ .leiste{margin-top:12px}.tasten{margin-top:12px;gap:7px}.tasten button{padding:0 11px;font-size:15px;flex:1 1 auto}
+ #getriebe .zusatz{display:none}#motor .zusatz{font-size:15px;line-height:1.4}
+ #tasten button{min-height:44px}
+ #teil-info{margin-top:14px;min-height:172px}#teil-info h3{font-size:20px}#teil-info p{font-size:15.5px;line-height:1.4;margin-top:.35em}#teil-info dl{margin-top:8px;font-size:14.5px;gap:3px 14px}#teil-info .leiste{margin-top:10px}
+ #sys-tasten{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1*var(--rand)) 0;padding:3px var(--rand);touch-action:pan-x pan-y;overscroll-behavior-x:contain}#sys-tasten button{flex:none}
+ #sys-info{margin-top:12px;min-height:82px}#sys-info p{font-size:15.5px;line-height:1.42}
+ .mehr{margin-top:4px;font-size:15px}
+ .steuer{margin-top:10px}#kw-text{min-height:172px}#kw-stufen{margin-top:6px}.fahrt{margin-top:6px;grid-template-columns:auto auto}.fahrt .an{min-width:0}.fahrt .gang{justify-content:space-between}
+}
+@media(max-width:760px) and (min-height:481px) and (max-height:739px){#animation .zusatz{display:none}}
+@media(max-width:760px) and (min-height:481px) and (max-height:620px){#kw-text{min-height:118px}#kw-text h2{font-size:21px}#kw-text p{font-size:14.5px;line-height:1.35}#kw-stufen{margin-top:0}.fahrt{gap:2px 8px}}
+/* Handy quer: Text links, Modell rechts daneben */
+@media(max-height:480px){
+ :root{--rand:max(18px,env(safe-area-inset-left));--spalte:min(312px,40vw)}
+ body{font-size:15px;line-height:1.4}h1{font-size:34px}h2{font-size:23px}
+ #kopf{padding-top:4px;right:auto}#kopf .name{display:none}
+ #wege-auf{display:none}
+ #wege{visibility:visible;opacity:1;left:auto;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;padding:0}
+ #wege ol{display:block}#wege a{height:32px;min-width:32px;padding-right:20px;font-size:14px;color:var(--dim);justify-content:flex-end}#wege span{opacity:0}#wege a::after{display:block}#wege a[aria-current]{text-decoration:none}
+ .tafel{left:var(--rand);top:50%}
+ #start .tafel,#drehung .tafel,#explosion .tafel{bottom:18px}
+ .weiter{right:36px}#laden{right:36px}
+ .leiste{margin-top:9px}.tasten{margin-top:9px;gap:6px}.tasten button{padding:0 10px;font-size:14.5px;min-height:44px}
+ .zusatz{display:none}.klein{font-size:13px}
+ .abfolge .satz p{max-width:300px}
+ #teil-info{margin-top:10px;min-height:190px}#teil-info h3{font-size:19px}#teil-info dl{margin-top:8px;font-size:14px;gap:2px 14px}#teil-info .leiste{margin-top:8px}
+ #sys-tasten{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px 28px 3px 3px;margin-inline:-3px;touch-action:pan-x pan-y;-webkit-mask-image:linear-gradient(to left,#0000,#000 28px);mask-image:linear-gradient(to left,#0000,#000 28px)}#sys-tasten button{flex:none}#sys-info{margin-top:8px;min-height:88px}#sys-info h3{font-size:18px}#sys-info p{font-size:14.5px;line-height:1.38}
+ #motor .tafel,#getriebe .tafel{top:14px;transform:none;width:auto}#motor .mehr,#getriebe .mehr{margin-top:-8px}
+ body.bf-quer:not(.tief)>.bf{padding:6px 36px 0 14px}.haupt{white-space:nowrap;flex:none;padding:0 16px}
+ .mehr{margin-top:2px;font-size:14.5px}
+ #kw-text{min-height:150px}#kw-stufen{margin-top:2px}.fahrt{margin-top:2px}
+ #meldung{bottom:10px}
+}
+@media(max-width:760px) and (min-height:481px){
+ #dock{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100% - 16px);padding:8px;gap:4px}
+ .karte{left:8px;right:8px;top:auto;bottom:calc(var(--dock) + 8px);width:auto;padding:12px 14px}
+ #zurueck{left:8px;top:max(8px,env(safe-area-inset-top));width:46px;padding:0;justify-content:center}#zurueck span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ body.tief #fa-sicht{left:62px;right:8px;top:max(8px,env(safe-area-inset-top));max-width:none;transform:none;flex-wrap:nowrap}body.tief #fa-sicht button{padding:0 6px}
+}
+@media(max-height:480px){
+ #dock{flex-wrap:nowrap;bottom:6px;width:calc(100% - 16px);padding:6px 8px;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#feld{flex:1 0 auto;flex-wrap:nowrap}
+ .karte{right:8px;top:8px;width:min(320px,46vw);max-height:calc(var(--top) - 16px);padding:10px 12px}
+ #zurueck{left:10px;top:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+@media print{canvas#view{position:absolute}}

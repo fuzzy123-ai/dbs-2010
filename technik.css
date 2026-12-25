@@ -1,0 +1,69 @@
+/* Bereich Technik: Reihen in der Leiste, Karte mit Bedienung, Schilder. Wird von technik.js geladen */
+body[data-bereich=technik] header,body[data-bereich=technik] #hint{opacity:0}
+body[data-bereich=technik] #feld{display:contents}
+.reihe{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;--l:0px;--r:0px;mask-image:linear-gradient(to right,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000)}
+.reihe[data-more*=l]{--l:36px}.reihe[data-more*=r]{--r:36px}
+.reihe button{padding:0 11px}
+.reihe button[aria-pressed=true],.gitter button[aria-pressed=true],.stufen button[aria-pressed=true]{background:var(--line);border-color:var(--ink)}
+#t-stationen{flex:1 1 0;margin-left:4px}#t-stationen button{padding:0 14px}
+#t-systeme{flex:1 1 100%;justify-content:space-between}#t-systeme button{padding:0 6px;font-size:14.5px;color:var(--dim)}
+#t-systeme button::before,.punkt{content:"";display:inline-block;flex:none;width:11px;height:11px;margin-right:6px;border:2px solid var(--f);border-radius:50%;vertical-align:-1px}
+#t-systeme button[aria-pressed=true]{color:var(--ink);background:none;border-color:var(--f)}#t-systeme button[aria-pressed=true]::before,.punkt{background:var(--f)}
+.stufen{display:flex;justify-content:space-between;margin:-12px -10px -6px}.stufen button{padding:0 10px;color:var(--dim);font-size:14.5px}.stufen button[aria-pressed=true]{color:var(--ink);background:none;border-color:transparent;text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:2px;text-underline-offset:6px}
+.schalter::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid currentColor;border-radius:3px;vertical-align:-1px}.schalter[aria-pressed=true]::before{background:currentColor}#t-stationen .schalter{background:none;border-color:transparent;padding:0 10px}.schalter[aria-pressed=false]{color:var(--dim)}.schalter.erster,.erster[hidden]+.schalter{margin-left:auto}
+.regler input,#feld input{-webkit-appearance:none;appearance:none;cursor:pointer}
+.regler input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--mark) var(--p,0%),#ffffff3d var(--p,0%))}.regler input::-moz-range-track{height:4px;border-radius:2px;background:#ffffff3d}.regler input::-moz-range-progress{height:4px;border-radius:2px;background:var(--mark)}
+.regler input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--ink);border:5px solid var(--mark);box-shadow:0 1px 4px #0008}.regler input::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--ink);border:5px solid var(--mark)}
+/* Karte */
+body[data-bereich=technik] .karte{display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;overscroll-behavior:contain}
+.karte h2{margin:0;font-size:24px;line-height:1.12;font-weight:600;text-wrap:balance}
+.karte .unter{margin:-8px 0 0;color:var(--dim);font-size:15px}
+.karte p{margin:0}.karte .klein{font-size:14px;color:var(--dim)}
+.kopf{display:flex;gap:6px;align-items:center;margin-top:-6px}.kopf>div{flex:1}.kopf .zu{margin-right:-8px;color:var(--dim)}.kopf .zu .kurz{display:none;font-size:24px;line-height:1}
+.karte button{padding:0 12px}.karte button.main{min-width:0}
+.karte .leise{border-color:var(--line)}
+.regler{display:grid;grid-template-columns:1fr auto;align-items:baseline;font-size:15px}
+.regler input{grid-column:1/-1;margin:-6px 0 0;width:100%}.regler .rn{color:var(--dim)}.regler output{width:auto;color:var(--ink)}
+.zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.zeile>.regler{flex:1 1 150px}
+.werte{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.wert{display:flex;flex-direction:column}.wert span{font-size:14px;color:var(--dim)}.wert b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.karte .reihe{margin:0 -4px}.karte .reihe button{font-size:14.5px;padding:0 10px}
+.folge{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.folge button{position:relative;padding:0;border-color:var(--line);font-variant-numeric:tabular-nums;overflow:hidden}
+.folge button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--f,#555)}.folge button.zuendet{background:#ff8a2a;border-color:#ff8a2a;color:#16110b}.folge button[aria-pressed=true]{border-color:var(--ink)}
+.legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--dim)}.legende span{white-space:nowrap}
+.balken{height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}.balken i{display:block;height:100%;width:100%;transform-origin:0 0;background:linear-gradient(90deg,#5b6068,#d98b2b 55%,#ff5320)}
+.gitter{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px}.gitter button{border-color:var(--line);font-size:18px;background:#24262a;z-index:1}
+.gitter::before{content:"";position:absolute;left:12.5%;right:12.5%;top:50%;border-top:2px solid #ffffff2e}.gitter i{position:absolute;top:22px;bottom:22px;border-left:2px solid #ffffff2e}
+.rechnung{display:grid;gap:5px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:14.5px;font-variant-numeric:tabular-nums}.rechnung div{display:flex;justify-content:space-between;gap:10px}.rechnung span{color:var(--dim)}.rechnung b{font-weight:600;white-space:nowrap}
+.weg{list-style:none;margin:0;padding:0;counter-reset:w}.weg li{counter-increment:w}.weg button{display:grid;grid-template-columns:30px 1fr;width:100%;min-height:44px;height:auto;padding:8px 6px;text-align:left;white-space:normal;line-height:1.25;align-items:start;margin:0}
+.weg button::before{content:counter(w);display:grid;place-items:center;width:22px;height:22px;margin-top:-2px;border:1.5px solid var(--f);border-radius:50%;font-size:13px;line-height:1}.weg button[aria-expanded=true]::before{background:var(--f);color:#111}
+.weg small{grid-column:2;display:none;color:var(--dim);font-size:15px;line-height:1.4;font-weight:400;padding-top:4px}.weg button[aria-expanded=true] small{display:block}.weg button[aria-expanded=true]{background:#ffffff10}
+.sysname{display:flex;align-items:center;gap:0}.karte hr{width:100%;border:0;border-top:1px solid var(--line);margin:2px 0}
+.teilinfo{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.teilinfo b{font-weight:600}.teilinfo p{font-size:15px;margin-top:3px}.teilinfo .kopf button{margin:-10px -10px -8px 0}
+.karte details summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:44px;display:flex;align-items:center;list-style:none}.karte details summary::after{content:"";width:7px;height:7px;margin-left:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}.karte details[open] summary::after{transform:rotate(-135deg)}.karte summary::-webkit-details-marker{display:none}
+.karte details ul{margin:0 0 6px;padding-left:18px;color:var(--dim);font-size:14px}.karte details li+li{margin-top:5px}
+.karte .lade{font-size:14px;color:var(--dim)}.karte .lade progress{width:100%;display:block;margin-top:6px}
+.schritte{display:flex;gap:4px}.schritte i{flex:1;height:4px;border-radius:2px;background:#ffffff26}.schritte i.war{background:var(--ink)}
+.lektion p.text{font-size:17px;line-height:1.5}
+.fuss{z-index:2;justify-content:space-between;position:sticky;bottom:-16px;margin:0 -16px -16px;padding:8px 16px 12px;background:var(--solid)}
+.nurschmal{display:none}
+/* Schilder */
+.schilder{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;contain:strict}.schilder.da{opacity:1}
+.schilder svg{position:absolute;inset:0;width:100%;height:100%}.schilder path{fill:none;stroke:#ffffffa8;stroke-width:1}.schilder circle{fill:#fff}
+.schilder span{position:absolute;left:0;top:0;font-size:15px;line-height:26px;white-space:nowrap;color:var(--ink);padding:0 3px;text-shadow:0 0 4px #111,0 0 9px #111,0 1px 2px #000}
+.schilder b{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 14px/1 "Hanken Grotesk",system-ui,sans-serif;background:#15171ae6;border:2px solid var(--f);color:#fff}.schilder b.stark{background:var(--f);color:#111;box-shadow:0 0 18px var(--f)}
+.schilder.zahlen{opacity:1}.schilder.zahlen:not(.da) span,.schilder.zahlen:not(.da) svg{opacity:0}
+@media(prefers-reduced-motion:reduce){.schilder,.reihe{transition:none;scroll-behavior:auto}}
+@media(max-width:1180px){#t-systeme{justify-content:flex-start}}
+@media(max-width:760px) and (min-height:481px){
+ #t-stationen{order:2;flex:1 0 100%;margin:0}#t-stationen button{padding:0 9px}#t-systeme{order:3;flex:1 0 100%}
+ body[data-bereich=technik] .karte{left:8px;right:8px;top:auto;bottom:calc(var(--dock) + 8px);width:auto;padding:12px 14px;gap:8px;max-height:min(44vh,calc(var(--top) - 220px))}
+ body[data-bereich=technik] .karte.knapp .lang{display:none}
+ .karte h2{font-size:19px}.karte .unter{font-size:14px;margin-top:-6px}.nurschmal{display:inline-block}.kopf .zu .voll{display:none}.kopf .zu .kurz{display:inline}
+ .lektion p.text{font-size:16px;line-height:1.42}.schilder span{font-size:13.5px;line-height:24px}.wert b{font-size:16px}
+}
+@media(max-width:760px),(max-height:480px){.stufen{display:none}}
+@media(max-height:480px){
+#t-stationen,#t-systeme{flex:none;overflow:visible;margin:0;mask-image:none;justify-content:flex-start;order:2}#t-systeme{order:3}
+ body[data-bereich=technik] .karte{right:8px;top:8px;width:min(330px,42vw);max-height:calc(var(--top) - 16px);padding:10px 12px;gap:8px}
+ .karte h2{font-size:18px}.karte .unter{font-size:14px;margin-top:-6px}.kopf .zu .voll{display:none}.kopf .zu .kurz{display:inline}.lektion p.text{font-size:15.5px;line-height:1.4}.schilder span{font-size:13px;line-height:22px}.wert b{font-size:16px}
+}

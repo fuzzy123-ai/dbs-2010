@@ -1,0 +1,37 @@
+/* Kraftweg: Schilder im Bild, Stationsleiste, Karte. Farben und Maße wie die vorhandene Leiste */
+.kw-schilder{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.kw-schilder svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kw-schilder path{fill:none;stroke-width:1.5;opacity:.85}.kw-schilder circle{stroke:#0f1012;stroke-width:1.5}
+.kw-schild{--f:#fff;position:absolute;left:0;top:0;display:flex;align-items:baseline;gap:8px;padding:5px 10px 6px;border-radius:8px;background:#16181bd9;box-shadow:inset 0 -2px 0 var(--f);font-size:15px;line-height:1.2;white-space:nowrap;opacity:0;transition:opacity .15s}
+.kw-schild.an{opacity:1}
+.kw-schild b{font-weight:600}.kw-schild span{color:var(--ink);font-variant-numeric:tabular-nums;opacity:.82}.kw-schild span:empty{display:none}
+.kw{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kw-kopf{display:flex;gap:6px;align-items:center;min-width:0}
+.kw-kopf button[aria-pressed=true].kw-ganz{background:var(--line);border-color:var(--ink)}
+.kw-schalter{display:flex;gap:2px;margin-left:auto}
+.kw-schalter button{padding:0 11px}
+.kw-schalter button::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid currentColor;border-radius:50%}
+.kw-schalter button[aria-pressed=true]::before{background:currentColor}.kw-schalter button[aria-pressed=false]{color:var(--dim)}
+.kw-reihe{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-behavior:smooth;--l:0px;--r:0px;mask-image:linear-gradient(to right,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000)}
+.kw-reihe[data-mehr*=l]{--l:28px}.kw-reihe[data-mehr*=r]{--r:28px}
+.kw-stufe{--f:#4a4e54;position:relative;flex:1 0 auto;min-width:104px;min-height:62px;padding:7px 10px 10px;display:grid;gap:3px;align-content:start;justify-items:start;text-align:left;border-radius:9px;font-size:14px;line-height:1.15}
+.kw-stufe b{font-weight:600;font-size:14px}.kw-stufe span{color:var(--dim);font-size:13.5px;font-variant-numeric:tabular-nums;min-width:9ch}
+.kw-stufe::after{content:"";position:absolute;left:10px;right:4px;bottom:3px;height:4px;border-radius:2px;background:var(--f);transition:background .2s}
+.kw-stufe:not(:last-child)::before{content:"";position:absolute;right:-6px;bottom:0;border:5px solid #0000;border-left:7px solid var(--f);border-right:0;z-index:1;transition:border-color .2s}
+.kw.schub .kw-stufe:not(:last-child)::before{border-left:0;border-right:7px solid var(--f)}
+.kw-stufe[aria-pressed=true]{background:var(--line);border-color:var(--ink)}
+.kw-karte h2{margin:0;font-size:21px;line-height:1.15;font-weight:600}.kw-karte p{margin:6px 0 0}
+.kw-karte .kw-wert{color:var(--dim);font-variant-numeric:tabular-nums}.kw-karte .kw-marke{display:inline-block;margin:0 0 6px;padding:3px 9px;border-radius:6px;font-size:14px;font-weight:600;background:#2f7dff38;box-shadow:inset 0 0 0 1px #5d9bff}
+.kw-karte .kw-marke.bremse{background:#a45cff33;box-shadow:inset 0 0 0 1px #bb86ff}
+.kw-legende{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+.kw-legende i{display:block;width:44px;height:8px;border-radius:4px}
+.kw-karte .kw-klein{font-size:13px;line-height:1.35;color:var(--dim);margin-top:10px}
+.kw-karte details summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:44px;display:flex;align-items:center;margin-bottom:-12px}
+@media(max-width:760px),(max-height:480px){
+ .kw-schild{font-size:13.5px;padding:4px 8px 5px;gap:6px}
+ .kw-schalter button{padding:0 7px}.kw-schalter button::before{width:9px;height:9px;margin-right:6px}.kw-ganz{padding:0 10px;white-space:nowrap}.kw-kopf{gap:2px}
+ .kw-karte{display:flex;flex-wrap:wrap;column-gap:14px;align-items:center}.kw-karte h2,.kw-karte .kw-satz,.kw-karte details[open]{flex:1 1 100%}.kw-karte .kw-marke{order:-1;margin:0 0 4px}.kw-karte .kw-wert{margin:0;flex:1 1 auto}.kw-karte details:not([open]){margin:0 0 -8px auto}.kw-karte details summary{margin-bottom:0}
+ .kw-stufe{min-width:98px;min-height:58px;padding:6px 8px 9px}
+ .kw-karte h2{font-size:17px}.kw-karte p{font-size:15px;line-height:1.35;margin-top:4px}}
+@media(max-height:480px){.kw{flex-direction:row;flex:none;align-items:center}.kw-kopf{display:contents}.kw-ganz{flex:none}.kw-reihe{order:1}.kw-schalter{order:2;margin:0 0 0 8px;flex:none}.kw-reihe{flex:none;overflow:visible;mask-image:none}.kw-stufe{min-height:46px;padding:4px 8px 8px;gap:1px}.kw-stufe span{font-size:13px}.kw-stufe b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.kw-reihe{scroll-behavior:auto}.kw-schild,.kw-stufe::after,.kw-stufe::before{transition:none}}

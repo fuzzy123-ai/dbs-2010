@@ -1,0 +1,117 @@
+/* Abschnitte Motor, Getriebe, Kraftweg: eine schmale Karte mit Überschrift, Text und kleiner Steuerung. Farben kommen von der Seite (--ink, --dim, --line, --on, --onink, --mark, --bg, --solid) */
+.ba{position:relative;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.45;color:var(--ink,#f1f2f3)}
+.ba::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-400px -100px -400px -400px;background:linear-gradient(90deg,var(--bg,#131416) calc(100% - 100px),#13141600)}
+.ba-motor::before,.ba-getriebe::before{opacity:0;transition:opacity .5s}.ba.nah::before{opacity:1}
+.ba.allein{position:fixed;z-index:3;left:clamp(20px,4.4vw,72px);top:50%;transform:translateY(-50%);width:clamp(300px,27vw,392px)}
+.ba [hidden]{display:none!important}
+.ba h2{margin:0;font-size:clamp(28px,2.6vw,40px);line-height:1.08;font-weight:600;letter-spacing:-.012em;text-wrap:balance}
+.ba h3{margin:0;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.005em}
+.ba p{margin:0;color:var(--dim,#b3b8be);text-wrap:pretty}
+.ba button{font:500 15.5px/1.15 inherit;font-family:inherit;min-height:44px;color:var(--ink,#f1f2f3);cursor:pointer}
+.ba-kopf{display:flex;flex-direction:column}
+.ba-grund,.ba-info{min-height:158px}.ba-text{margin-top:10px!important}
+.ba-info p{margin-top:6px}
+.ba-zeile{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ba .ba-zu{flex:none;width:44px;margin:-10px -12px 0 0;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--dim)}
+.ba-wechsel{display:flex;gap:6px;margin-top:8px}
+.ba-wechsel button{width:46px;padding:0;display:grid;place-items:center;border:1px solid #ffffff2e;border-radius:10px;background:none}
+.ba-wechsel .ba-teile{width:auto;padding:0;border-color:#0000;text-decoration:underline;text-decoration-color:#ffffff59;text-underline-offset:5px;text-decoration-thickness:1px}
+/* Nahsichten */
+.ba-wechsel .ba-teile{margin-right:auto}.ba-wechsel .ba-nah{width:auto;padding:0 11px;font-size:14.5px;border-color:#0000;color:var(--dim)}.ba-wechsel .ba-nah[aria-pressed=true]{color:var(--ink);background:#ffffff1f;border-color:#0000}.ba-wechsel{gap:2px}
+@media(hover:hover){.ba-wechsel .ba-nah:hover{color:var(--ink)}.ba-wechsel .ba-teile:hover{text-decoration-color:var(--ink)}.ba-wechsel button:not(.ba-teile):hover{border-color:#ffffff80}.ba .ba-zu:hover{color:var(--ink)}}
+.ba-lade{font-size:14.5px}.ba-lade button{display:block;margin-top:8px;padding:0 14px;border:1px solid #ffffff2e;border-radius:10px;background:none}
+.ba-takte{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.ba-takte span{display:flex;align-items:center;gap:7px;white-space:nowrap}.ba-takte i{width:11px;height:11px;border-radius:50%}
+.ba-rechnung{display:grid;gap:2px;font-variant-numeric:tabular-nums;border-top:1px solid #ffffff1f;border-bottom:1px solid #ffffff1f;padding:8px 0;font-size:15px}
+.ba-rechnung div{display:flex;justify-content:space-between;gap:12px;line-height:24px}.ba-rechnung span{color:var(--dim)}.ba-rechnung b{font-weight:600;white-space:nowrap}
+/* Bedienfeld aus antrieb.js in der schmalen Spalte */
+@media(min-width:761px) and (min-height:481px){
+ .ba-steuer .bf{--h:136px;grid-template-areas:var(--hoch);grid-template-columns:var(--hochsp);gap:10px}
+ .ba-steuer .bf-satz{white-space:normal;min-height:44px;font-size:15px}
+ .ba-steuer .bf-anz{height:138px;grid-template:1fr auto/138px minmax(0,1fr);gap:8px 16px}.ba-steuer .bf-uhr{grid-row:1/3}
+ .ba-steuer .bf-werte{display:flex;justify-content:flex-start}.ba-steuer .bf .bf-start{grid-row:2;padding:0 10px;white-space:normal;border:1px solid #0000;border-radius:10px}.ba-steuer .bf .bf-start.an{border-color:#ffffff4d}
+ .ba-steuer .bf-wert{line-height:28px;white-space:nowrap}.ba-steuer .bf-wert:nth-child(n+3){display:none}
+ .ba-steuer .bf .bf-zeit{grid-area:auto/1/auto/-1;min-height:0}
+ .ba-steuer .bf .bf-schalter{min-height:44px;font-size:15px;border:0;background:none;width:100%}
+ .ba-steuer .bf.allein{grid-template-columns:minmax(0,1fr) 104px}
+ .ba-steuer .bf.allein .bf-wert{flex-direction:column;gap:0;line-height:19px;border:0;align-items:flex-start}.ba-steuer .bf.allein .bf-werte{gap:6px}.ba-steuer .bf.allein .bf-wert b{font-size:15px}
+ .ba-steuer .bf-fuss{font-size:13.5px}
+}
+@media(min-width:761px) and (max-width:1300px) and (min-height:481px){
+ .ba{width:max(100%,348px)}.ba.allein{width:348px}
+ .ba-steuer .bf-anz{height:112px;grid-template:1fr auto/112px minmax(0,1fr);gap:4px 14px}.ba-steuer .bf-uhr{width:112px;height:112px}.ba-steuer .bf-wert{line-height:24px}
+ .ba-steuer .bf.allein{grid-template-columns:minmax(0,1fr) 92px}.ba-steuer .bf{--h:120px}.ba-steuer .bf-kulisse{height:136px}.ba-steuer .bf:not(.allein){--h:136px}
+ .ba-steuer .bf.allein .bf-wert{line-height:17px}.ba-steuer .bf.allein .bf-werte{gap:3px}.ba-steuer .bf.allein .bf-start{font-size:14.5px;line-height:1.1}
+ .ba-steuer .bf .bf-fest{display:none}.ba-steuer .bf-fuss{justify-content:center}
+ .ba-wechsel .ba-nah{padding:0 8px;font-size:14px}.ba-takte{gap:4px 9px;font-size:13px}.ba-takte span{gap:5px}
+}
+@media(min-width:761px) and (max-height:800px) and (min-height:481px){.ba{gap:10px}.ba-grund,.ba-info{min-height:120px}.ba h2{font-size:28px}}
+/* Kraftweg */
+.ba-kraftweg .ba-grund{min-height:150px}.ba-kraftweg h2{font-size:clamp(25px,2.2vw,34px)}
+.ba-leistung{font-size:15px!important;font-variant-numeric:tabular-nums;min-height:22px;color:var(--ink)!important}
+.ba-stationen{list-style:none;margin:0;padding:0}
+.ba-stationen button{--f:#5a5f66;position:relative;display:grid;grid-template-columns:1fr 92px 96px;align-items:center;gap:6px;width:100%;min-height:36px;padding:0 8px 0 24px;border:0;border-radius:8px;background:none;text-align:left}
+.ba-stationen b{font-weight:500;font-size:15px}.ba-stationen span{font-size:14px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ba-stationen button::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:3px;background:var(--f);transition:background .25s}
+.ba-stationen li:first-child button::before{top:12px;border-radius:2px 2px 0 0}.ba-stationen li:last-child button::before{bottom:12px;border-radius:0 0 2px 2px}
+.ba-stationen button::after{content:"";position:absolute;left:4.5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2.5px var(--f)}
+.ba-stationen button[aria-current]{background:#ffffff17}.ba-stationen button[aria-current]::after{background:var(--ink);box-shadow:0 0 0 3px var(--f)}.ba-stationen button[aria-current] span{color:var(--ink)}
+@media(hover:hover){.ba-stationen button:hover{background:#ffffff0f}}
+@media(pointer:coarse){.ba-stationen button{min-height:44px}}
+.ba-fahrt{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}
+.ba-fahrt>button{padding:0 14px;border:1px solid #ffffff4d;border-radius:10px;background:none}.ba-fahrt>button.haupt{background:var(--on,#f1f2f3);color:var(--onink,#141517);border-color:#0000;font-weight:600}
+.ba-gang{display:flex;align-items:center;border:1px solid #ffffff2e;border-radius:10px}.ba-gang button{width:44px;padding:0;border:0;background:none;font-size:21px}.ba-gang button:disabled{opacity:.35}.ba-gang output{min-width:78px;text-align:center;font-weight:500;font-size:15.5px}
+.ba-gas{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.ba-gas input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.ba-gas input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--on,#fff) var(--p,0%),#ffffff33 var(--p,0%))}.ba-gas input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--on,#fff);box-shadow:0 1px 5px #0009}
+.ba-gas input::-moz-range-track{height:4px;border-radius:2px;background:#ffffff33}.ba-gas input::-moz-range-progress{height:4px;border-radius:2px;background:var(--on,#fff)}.ba-gas input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--on,#fff)}
+.ba-legende summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:44px;display:flex;align-items:center;list-style:none}.ba-legende summary::-webkit-details-marker{display:none}.ba-legende summary::after{content:"";width:7px;height:7px;margin-left:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.ba-legende div{display:grid;grid-template-columns:44px 1fr;gap:6px 10px;align-items:center;font-size:14px;color:var(--dim)}.ba-legende i{height:7px;border-radius:4px}.ba-legende p{font-size:13px;line-height:1.4;margin-top:8px}
+.ba-kraftweg{gap:10px}
+/* Beschriftung am Bauteil */
+.schilder{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;contain:strict;z-index:0}.schilder.da{opacity:1}
+.schilder svg{position:absolute;inset:0;width:100%;height:100%}.schilder path{fill:none;stroke:#ffffffa8;stroke-width:1}.schilder circle{fill:#fff}
+.schilder span{position:absolute;left:0;top:0;font-size:15px;line-height:26px;white-space:nowrap;color:var(--ink);padding:0 3px;text-shadow:0 0 4px #111,0 0 9px #111,0 1px 2px #000}
+.schilder b{display:none}
+body .ba-schilder.schilder{display:block!important}
+
+/* Handy hoch: Karte unten im Daumenbereich, Modell darüber */
+@media(max-width:760px) and (min-height:481px){
+ .ba{gap:6px;font-size:15px;line-height:1.38}
+ .ba.allein{left:16px;right:16px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:none;width:auto}
+ .ba::before{inset:-34px -40px -40px;background:linear-gradient(#13141600,var(--bg,#131416) 40px)}
+ .ba h2{font-size:25px}.ba h3{font-size:19px}.ba-text{margin-top:4px!important}
+ .ba-kopf{display:grid;grid-template-columns:1fr auto;column-gap:10px}.ba-wechsel .ba-nah{padding:0 9px;font-size:14px}.ba-wechsel .ba-teile{font-size:14.5px}.ba-grund,.ba-info{grid-column:1/-1;min-height:96px}.ba-kraftweg .ba-grund{min-height:88px}.ba-kraftweg h2{font-size:21px}.ba-info p{margin-top:0}
+ .ba-wechsel{grid-column:1/-1;margin-top:0}
+ .ba-takte{flex-wrap:nowrap;justify-content:space-between;gap:6px;font-size:13px}.ba-takte span{gap:5px}.ba-takte i{width:10px;height:10px}.ba-rechnung{font-size:14px;padding:4px 0;gap:0}.ba-rechnung div{line-height:21px}
+ .ba-kraftweg .ba-kopf{display:block}
+ .ba-legende{display:none}
+ .schilder span{font-size:13.5px;line-height:24px}
+ .ba-fahrt{grid-template-columns:auto auto 1fr}.ba-fahrt>button{min-width:104px;padding:0 8px;font-size:15px}.ba-gang{justify-self:end;grid-column:2/-1;width:100%;justify-content:space-between}
+}
+/* Stationen als seitlich rollende Reihe, wo die Liste nicht passt */
+@media(max-width:760px),(max-height:839px){
+ .ba-stationen{position:relative;display:flex;gap:0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;margin:0 -16px;padding:0 16px}
+ .ba-stationen li{flex:none}.ba-stationen button{grid-template-columns:auto;gap:0;align-content:start;min-height:66px;min-width:104px;padding:17px 12px 2px 4px;border-radius:0}.ba-stationen span{text-align:left;font-size:13px;line-height:16px}.ba-stationen b{font-size:14px;line-height:17px;white-space:nowrap}
+ .ba-stationen button::before,.ba-stationen li:first-child button::before,.ba-stationen li:last-child button::before{left:0;right:0;top:6px;bottom:auto;width:auto;height:3px;border-radius:0}.ba-stationen button::after{left:4px;top:2.5px;margin:0}
+ .ba-stationen button[aria-current]{background:none}
+}
+/* Handy quer: Bedienfeld links und rechts am Rand, Modell in der Mitte, Überschrift oben, Erklärung unten */
+@media(max-height:480px){
+ .ba{gap:4px;font-size:14px;line-height:1.35}
+ .ba h2{font-size:20px}.ba h3{font-size:17px}
+ .ba-motor,.ba-getriebe,.ba-motor.allein,.ba-getriebe.allein{position:fixed;z-index:1;left:var(--bf-l,150px);right:var(--bf-r,150px);top:0;bottom:0;width:auto;transform:none;pointer-events:none;display:block}
+ .ba-motor::before,.ba-getriebe::before{inset:0 calc(-1*var(--bf-r,150px)) 0 calc(-1*var(--bf-l,150px));background:linear-gradient(90deg,var(--bg,#131416) calc(var(--bf-l,150px) - 34px),#13141600 calc(var(--bf-l,150px) + 26px),#13141600 calc(100% - var(--bf-r,150px) - 26px),var(--bg,#131416) calc(100% - var(--bf-r,150px) + 34px))}
+ .ba-motor .ba-grund,.ba-getriebe .ba-grund{position:absolute;left:12px;top:6px;min-height:0}.ba-motor .ba-text,.ba-getriebe .ba-text{display:none}
+ .ba-motor .ba-wechsel,.ba-getriebe .ba-wechsel{position:absolute;right:12px;top:0;margin:0;pointer-events:auto}
+ .ba-kopf{pointer-events:auto}.ba.info .ba-kopf{position:absolute;left:12px;right:12px;bottom:6px;padding:8px 12px;border-radius:12px;background:var(--plane,#1e2023e0);border:1px solid var(--line,#ffffff24)}.ba.info .ba-info{min-height:0;padding-right:104px}.ba.info .ba-wechsel{top:6px;right:52px;z-index:1}.ba.info .ba-zu{position:absolute;right:10px;top:8px;margin:0;width:44px}.ba.info .ba-zeile{min-height:0}
+ .ba.info .ba-wechsel{position:absolute}
+ .ba-dazu{position:absolute;left:12px;right:12px;bottom:6px;pointer-events:none}.ba.info .ba-dazu{display:none}
+ .ba-takte{justify-content:center;font-size:13px;gap:2px 12px}.ba-rechnung{display:flex;justify-content:center;gap:18px;border:0;padding:0;font-size:13.5px}.ba-rechnung div{gap:7px;line-height:20px}.ba-rechnung span{white-space:nowrap}
+ .ba-lade{position:absolute;left:12px;top:36px}
+ body.bf-quer>.bf .bf-satz{display:none}
+ .ba-kraftweg,.ba-kraftweg.allein{width:min(330px,41vw);gap:2px}.ba-kraftweg.allein{left:16px}.ba-kraftweg .ba-grund{min-height:104px}.ba-kraftweg h2{font-size:19px}.ba-text{margin-top:3px!important}.ba-leistung{font-size:13.5px!important}
+ .ba-kraftweg::before{inset:-200px -40px -200px -80px;background:linear-gradient(90deg,var(--bg,#131416) 78%,#13141600)}
+ .ba-legende{display:none}.ba-fahrt>button{padding:0 10px}.ba-gang output{min-width:70px;font-size:14.5px}
+ .schilder span{font-size:13px;line-height:22px}
+}
+@media(prefers-reduced-motion:reduce){.schilder,.ba *{transition:none!important}}

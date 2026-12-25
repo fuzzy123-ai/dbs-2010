@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>DBS 2010 in 3D</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#131416">
+<meta name="description" content="Ein Sportwagen von 2010 als 3D-Modell im Maßstab 1:1. Beim Scrollen dreht sich das Auto, öffnet sich und zerlegt sich in seine Teile. Motor und Getriebe laufen mit Gas, Kupplung und Schaltung.">
+<link rel="icon" href="zeichen.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="fremd/schrift/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="schrift.css">
+<link rel="stylesheet" href="seite.css">
+<script type="importmap">{"imports":{"three":"./fremd/three/three.module.js","three/addons/":"./fremd/three/addons/"}}</script>
+</head>
+<body>
+<a class="sprung" href="#animation">Direkt zum Bedienen springen</a>
+<canvas id="view" tabindex="0" aria-label="3D-Modell des DBS. Waagerecht ziehen oder Pfeiltasten links und rechts drehen das Auto, zwei Finger oder Strg und Mausrad zoomen. Senkrecht wischen scrollt die Seite."></canvas>
+<div id="mass" aria-hidden="true"></div>
+
+<header id="kopf"><a href="#start" class="name">DBS 2010</a><button id="wege-auf" aria-expanded="false" aria-controls="wege"><span class="nur-vorlesen">Abschnitte, gerade: </span><span id="wo">Start</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></header>
+<nav id="wege" aria-label="Abschnitte"><ol>
+<li><a href="#start"><span>Start</span></a></li><li><a href="#drehung"><span>Rundgang</span></a></li><li><a href="#animation"><span>Bedienen</span></a></li><li><a href="#explosion"><span>Explosion</span></a></li><li><a href="#teile"><span>Einzelteile</span></a></li><li><a href="#motor"><span>Motor</span></a></li><li><a href="#getriebe"><span>Getriebe</span></a></li><li><a href="#kraftweg"><span>Kraftweg</span></a></li><li><a href="#systeme"><span>Systeme</span></a></li><li><a href="#schluss"><span>Schluss</span></a></li>
+</ol></nav>
+
+<main id="inhalt">
+<section id="start" aria-labelledby="h-start"><div class="halt"><div class="tafel">
+ <h1 id="h-start">DBS 2010</h1>
+ <p>Ein Sportwagen als Lernmodell im Maßstab 1:1. Zum Öffnen, Zerlegen und Einsteigen.</p>
+ <a class="weiter" href="#drehung">Scrollen<svg viewBox="0 0 14 22" width="14" height="22" aria-hidden="true"><path d="M7 1v18M1.5 14L7 20l5.5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+ <div id="laden" role="status"><i></i><span id="laden-text">Das Auto wird geladen</span></div>
+</div></div></section>
+
+<section id="drehung" aria-labelledby="h-drehung"><div class="halt"><div class="tafel abfolge">
+ <div class="satz" data-von="0" data-bis=".17"><h2 id="h-drehung">Einmal rundherum</h2><p>4721&nbsp;mm lang, 1905&nbsp;mm breit, 1280&nbsp;mm hoch.</p></div>
+ <div class="satz" data-von=".17" data-bis=".42"><h2>Die Schulter</h2><p>Über dem Hinterrad wölbt sich das Blech am weitesten nach außen.</p></div>
+ <div class="satz" data-von=".42" data-bis=".64"><h2>Die Leuchten</h2><p>Das Leuchtenband zieht sich um die Fahrzeugecke, innen sitzen Reihen aus LEDs.</p></div>
+ <div class="satz" data-von=".64" data-bis="1"><h2>Das Rad</h2><p>20&nbsp;Zoll, zehn Doppelspeichen. Dahinter eine Karbon-Keramik-Scheibe mit 398&nbsp;mm.</p></div>
+</div></div></section>
+
+<section id="animation" aria-labelledby="h-animation"><div class="halt"><div class="tafel">
+ <h2 id="h-animation">Alles bewegt sich</h2>
+ <p class="zusatz">Türen und Hauben lassen sich auch antippen. Seitlich ziehen dreht das Auto.</p>
+ <div id="tasten" class="tasten"></div>
+ <div class="leiste"><button class="haupt" id="einsteigen">Einsteigen</button><p class="neben" id="auto-sagt" role="status"></p></div>
+</div></div></section>
+
+<section id="explosion" aria-labelledby="h-explosion"><div class="halt"><div class="tafel abfolge">
+ <div class="satz" data-von="0" data-bis=".38"><h2 id="h-explosion">Die Außenhaut</h2><p>Hauben, Kotflügel und Heckdeckel sind aus Kohlefaser. Sie lösen sich zuerst.</p></div>
+ <div class="satz" data-von=".38" data-bis=".66"><h2>Der Innenraum</h2><p>Sitze, Armaturenbrett und Konsole kommen nach oben heraus.</p></div>
+ <div class="satz" data-von=".66" data-bis="1"><h2>Die Technik</h2><p>Zwölf Zylinder vorn, das Getriebe an der Hinterachse, dazwischen ein starres Rohr.</p></div>
+</div></div></section>
+
+<section id="teile" aria-labelledby="h-teile"><div class="halt"><div class="tafel">
+ <h2 id="h-teile">Einzelteile</h2>
+ <div class="leiste wahl"><button id="teil-vor" aria-label="Vorheriges Teil"><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><label class="nur-vorlesen" for="teil-liste">Teil auswählen</label><select id="teil-liste"><option value="">Teil auswählen</option></select><button id="teil-nach" aria-label="Nächstes Teil"><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></div>
+ <div id="teil-info" aria-live="polite"></div>
+</div></div></section>
+
+<section id="motor" aria-label="Der Motor"><div class="halt"><div class="tafel"></div></div></section>
+
+<section id="getriebe" aria-label="Das Getriebe"><div class="halt"><div class="tafel"></div></div></section>
+
+<section id="kraftweg" aria-label="Der Kraftweg"><div class="halt"><div class="tafel"></div></div></section>
+
+<section id="systeme" aria-labelledby="h-systeme"><div class="halt"><div class="tafel">
+ <h2 id="h-systeme">13 Systeme</h2>
+ <div id="sys-tasten" class="tasten" role="group" aria-label="System auswählen"></div>
+ <div id="sys-info" aria-live="polite"></div>
+ <button class="mehr" id="mehr-systeme">Genauer ansehen</button>
+</div></div></section>
+
+<section id="schluss" aria-labelledby="h-schluss"><div class="halt"><div class="tafel">
+ <h2 id="h-schluss">Wieder in einem Stück</h2>
+ <div class="leiste"><a class="haupt" href="#start">Noch einmal von vorn</a><button id="einsteigen2">Einsteigen</button></div>
+ <p class="klein">Privates Lernmodell, kein Angebot des Herstellers. Form und Maße sind nach Fotos und technischen Daten nachgebaut. Das Innere von Motor, Getriebe und Systemen ist vereinfacht, Drehzahlen und Momente sind gerechnet, die Bewegung läuft in Zeitlupe. <a href="LIZENZEN.txt">Lizenzen der verwendeten Bausteine</a></p>
+</div></div></section>
+</main>
+
+<!-- Vollbildbereich: Cockpit und Technik im Einzelnen. Die Seite dahinter steht still. -->
+<button id="zurueck" hidden><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Zurück zur Seite</span></button>
+<section id="karte" class="karte" hidden aria-live="polite"></section>
+<section id="dock" aria-label="Steuerung" hidden><div id="feld"></div></section>
+<div id="meldung" role="status" hidden><span id="meldung-text"></span><button id="nochmal" hidden>Erneut versuchen</button></div>
+<script type="module" src="seite.js"></script>
+</body>
+</html>
