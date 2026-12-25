@@ -10,7 +10,7 @@ export function ansichten(kern,bord){
  const sanft=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  const augenpunkt=p=>{const y=blick.yaw,u=sanft((-blick.pitch-24)/40),q=sanft((Math.abs(y)-18)/60),h=sanft((Math.abs(y)-100)/50),r=y>0?-1:1;return p.set(AUGE[0]-bord.ist.sitz_l*.07-bord.ist.lehne_l*.03-u*.10*(1-q)-q*u*.10+h*.06,AUGE[1]+bord.ist.hoehe_l*.03-u*.06,AUGE[2]+r*q*(r<0?.15+u*.10:.11));};
  // Bildwinkel: in der freien Fläche sollen Lenkrad, Instrumente und ein Stück Scheibe liegen
- function weite(){const A=kern.free(),w=A.r-A.l,h=Math.max(120,A.b-A.t),px=Math.max(.60/(w/2),.44/(h/2))/blick.zoom;return Math.min(125,2*Math.atan(px*innerHeight/2)/R);}
+ function weite(){const A=kern.free(),w=A.r-A.l,h=Math.max(120,A.b-A.t),px=Math.max(.64/(w/2),.49/(h/2))/blick.zoom;return Math.min(125,2*Math.atan(px*innerHeight/2)/R);}
  function richtung(z){const c=Math.cos(blick.pitch*R);return z.set(-Math.cos(blick.yaw*R)*c,Math.sin(blick.pitch*R),-Math.sin(blick.yaw*R)*c);}      // yaw 0 = nach vorn (-x), + = nach rechts (-z)
  const FEST={
   aussen:{d:[-.80,.25,.62],r:0},heck:{d:[.80,.24,-.60],r:0},roentgen:{d:[-.42,.40,.82],r:0},

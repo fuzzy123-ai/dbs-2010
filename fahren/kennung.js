@@ -18,10 +18,12 @@ export function raster(x,n){
  const E=ende(x),q=(x.rast||[]).filter(v=>v*E>=0).sort((a,b)=>Math.abs(a)-Math.abs(b));if(!q.length||Math.abs(q[0])>1e-9)q.unshift(0);
  if(q.length>=n)return q.slice(0,n);const a=[...(x.rast||[])].sort((p,r)=>p-r);if(a.length>=n)return E<0?a.reverse().slice(0,n):a.slice(0,n);return Array.from({length:n},(_,i)=>E*i/(n-1));
 }
+// Kürzere oder genauere Texte als im Modell
+const TEXT={lenkrad:'Lenkt die Vorderräder, anderthalb Umdrehungen nach jeder Seite',taste_dsc:'2 Sekunden halten: Track. 4 Sekunden halten: aus. Kurz drücken: wieder an',taste_tempomat_set:'Speichert das Tempo. Oben schneller, unten langsamer',schalthebel:'Sechs Gänge und Rückwärtsgang. Am Knauf ziehen oder antippen für den nächsten Gang'};
 const naechste=(L,v)=>L.reduce((q,u)=>Math.abs(u-v)<Math.abs(q-v)?u:q),pc=v=>Math.round(v*100)+nb+'%',offen=v=>v<.02?'zu':v>.98?'offen':pc(v)+' offen',an=v=>v?'an':'aus';
 export function griff(b,e){
  const s=b.s,T=b.tu,A=b.A,id=e.id,x=e.x,lr=e.seite?e.seite[0]:/(^|_)(l|links|fahrer)$/.test(id)?'l':/(^|_)(r|rechts|beifahrer)$/.test(id)?'r':(e.mitte?.[2]??x.p[2])>=0?'l':'r',E=ende(x),spanne=(x.bis||0)-(x.von||0)||1,K=id+lr;
- const g={id,name:x.n||id,wirkung:x.tut||'',lr,tempo:14,soll:()=>0,status:()=>'',tippe:null,ziehe:null,los:null,druck:null,ziehbar:false};
+ const g={id,name:x.n||id,wirkung:TEXT[id]||x.tut||'',lr,tempo:14,soll:()=>0,status:()=>'',tippe:null,ziehe:null,los:null,druck:null,ziehbar:false};
  // ----- Bauarten
  const taster=(tippe,status)=>{g.soll=()=>b.kurz.has(K)||g.gedrueckt?E:0;g.tempo=30;g.tippe=()=>{b.kurz.set(K,.18);tippe();};if(status)g.status=status;return g;};
  const wippe=(tu,status)=>{g.r=1;g.soll=()=>b.kurz.has(K)||g.gedrueckt?(g.r>0?x.bis:x.von)||0:0;g.tempo=30;g.wippe=oben=>{b.kurz.set(K,.18);tu(oben);};g.tippe=()=>{g.r=wippsinn(x,[0,1,0]);g.wippe(true);};g.status=status;return g;};
@@ -39,6 +41,7 @@ export function griff(b,e){
   const R=(x.rast||[]).length>1?[...x.rast].sort((p,q)=>p-q):null;if(R&&s.frei[K]==null)s.frei[K]=naechste(R,0);if(/^regler/.test(id))g.drehknopf=true;
   g.soll=()=>s.frei[K]||0;g.tempo=7;g.tippe=()=>{s.frei[K]=R?R[(R.indexOf(naechste(R,s.frei[K]))+1)%R.length]:Math.abs((s.frei[K]||0)-E)<Math.abs(E)*.5?(x.von<0&&x.bis>0?(E>0?x.von:x.bis):0):E;b.version++;};
   g.ziehbar=true;g.ziehe=v=>{s.frei[K]=klemm(v,Math.min(x.von,x.bis),Math.max(x.von,x.bis));b.version++;};g.los=()=>{if(R)s.frei[K]=naechste(R,s.frei[K]);b.version++;};if(R&&R.length===2&&Math.abs(E)>20&&x.art==='drehen')g.status=()=>Math.abs(s.frei[K])>Math.abs(E)*.5?'offen':'zu';return g;}
+ if(x.art==='fest'&&!/^(licht|leuchte|leselicht|innen|kenn|ambiente|einstieg|fussraum|kl_|led_|anzeige|display|monitor|nadel|zeiger|uhr)/.test(id)){g.leer=true;return g;}      // steht nur dabei: Schalterplatte, Zierleiste, Tankmulde
  if(x.mit&&!/^scheibe/.test(id)){g.leer=true;g.folgt=true;return g;}      // Gasfedern, Spurstangen: gehen von selbst mit
  // ----- Baugruppen
  if(e.gross){if(id==='tuer')return klapp('tuer_'+lr,T['tuer_'+lr]);if(id==='haube')return klapp('haube',T.haube);if(/^heck/.test(id))return klapp('heck',T.heck);if(/^lenkung/.test(id)||/^rad/.test(id)){g.fremd=/^rad/.test(id)?id:'lenkung';return g;}}
@@ -98,9 +101,9 @@ export function griff(b,e){
  if(/sonnenblende/.test(id))return klapp('blende_'+lr,T['blende_'+lr],v=>v<.05?'hochgeklappt':v>.95?'heruntergeklappt':'halb');
  // ----- Sitzschalter
  if(/sitzheiz/.test(id)){if(x.rast?.length>2){const N=x.stellungen,w=N?['aus','niedrig','hoch'].map(t=>x.rast[N.indexOf(t)]??0):undefined;return stufen('sitzheiz_'+lr,3,n=>{if(n)b.zuend();b.set('sitzheiz_'+lr,n);},SITZHEIZ,w);}return taster(()=>T.sitzheiz(lr),()=>SITZHEIZ[s['sitzheiz_'+lr]]);}
- if(/taste_sitz_[0-9m]$/.test(id)){const n=id.at(-1);return taster(()=>T.speicher(n,lr),()=>n==='m'?(s.merken===lr?'wartet auf 1, 2 oder 3':''):s.speicher[lr+n]?'belegt':'leer');}
+ if(/taste_sitz_[0-9m](_|$)/.test(id)){const n=id[11];return taster(()=>T.speicher(n,lr),()=>n==='m'?(s.merken===lr?'wartet auf 1, 2 oder 3':''):s.speicher[lr+n]?'belegt':'leer');}
  if(/taste_lehne/.test(id))return taster(()=>T.klapp(lr),()=>s['klapp_'+lr]?'vorgeklappt':'aufrecht');if(/lehne/.test(id)&&!/arm/.test(id))return motor('lehne_','Lehne',0,-1,-1,['hinten','aufrecht','vorn']);
- if(/sitz/.test(id)&&!/lende|lordose/.test(id)){if(/hoehe|heben|hoch/.test(id))return motor('hoehe_','Sitz',1,1,0,['unten','unten','höher']);return motor('sitz_','Sitz',0,-1,-1,['hinten','Mitte','vorn']);}
+ if(/sitz/.test(id)&&!/lende|lordose/.test(id)){if(/hoehe|heben|hoch/.test(id))return motor('hoehe_','Sitz',1,1,0,['unten','unten','höher']);motor('sitz_','Sitz',0,-1,-1,['hinten','Mitte','vorn']);g.hoch=(r,dt)=>T.hoehe(lr,s['hoehe_'+lr]+r*dt*.45);return g;}
  // ----- Klima
  if(/^duese/.test(id)){const D=s.duese,menge=/menge/.test(id);g.soll=()=>{const q=D[id]||0;return menge?q*E:(q>0?x.bis:-x.von)*q||0;};g.ziehbar=true;g.ziehe=v=>{D[id]=menge?klemm(v/E,0,1):v>=0?(x.bis?v/x.bis:0):(x.von?-v/x.von:0);b.version++;};g.tippe=()=>{const q=D[id]||0;D[id]=menge?(q>.5?0:1):q>.4?-1:q<-.4?0:1;b.version++;};if(/_hoehe$/.test(id)){g.duese=id.replace(/hoehe$/,'seite');g.lenke=(u,v)=>{D[g.duese]=klemm(u,-1,1);D[id]=klemm(v,-1,1);b.version++;};g.stand=()=>[D[g.duese]||0,D[id]||0];}g.status=()=>menge?((D[id]||0)>.95?'geschlossen':(D[id]||0)>.05?pc(1-D[id])+' offen':'offen'):s.geblaese&&s.zuendung===2?'Luft strömt':'Gebläse aus';return g;}
  if(/regler_temp|temperatur/.test(id)&&!/nadel|anzeige/.test(id))return knopf('temp',16,28,T.temp,v=>v.toLocaleString('de-DE',{minimumFractionDigits:1})+nb+'°C');
@@ -122,7 +125,7 @@ export function griff(b,e){
  const vor=()=>'Speicher'+nb+s.sender,laut=()=>'Lautstärke '+s.laut,tempo=()=>s.tempomat?s.tempomat+nb+'km/h':'aus';
  if(x.von<0&&x.bis>0&&x.taster){if(/volume|laut/.test(id))return wippe(o=>T.laut(s.laut+(o?1:-1)),laut);if(/quelle|titel/.test(id))return wippe(o=>T.sender(o?1:-1),vor);if(/tempomat_set/.test(id))return wippe(o=>T.tempo(o?1:-1),tempo);if(/tempomat/.test(id))return wippe(o=>{if(!o&&s.tempomat)T.tempomat();else if(o&&!s.tempomat)T.tempomat();},tempo);}
  for(const[re,tippe,status]of[
-  [/warn/,T.warn,()=>s.warn?'blinkt':'aus'],[/nebel/,T.nebel,()=>an(s.nebel)],[/dsc|stabil/,T.dsc,()=>DSC[s.dsc]],[/daempf|fahrwerk|sport/,T.daempfer,()=>s.daempfer?'Rennstrecke':'Straße'],[/park/,T.park,()=>an(s.park)],
+  [/warn/,T.warn,()=>s.warn?'blinkt':'aus'],[/nebel/,T.nebel,()=>an(s.nebel)],[/dsc|stabil/,()=>{if(s.dsc){b.set('dsc',0);b.sage('Fahrdynamikregelung an');}else{b.zuend();b.sage('Fahrdynamikregelung ist an. 2 Sekunden halten: Track, 4 Sekunden: aus',4);}},()=>DSC[s.dsc]],[/daempf|fahrwerk|sport/,T.daempfer,()=>s.daempfer?'Rennstrecke':'Straße'],[/park/,T.park,()=>an(s.park)],
   [/lese(licht|lampe|n)/,T['lese_'+lr],()=>an(s['lese_'+lr])],[/innenlicht|innenraumlicht/,()=>T.innen(),()=>['aus','mit den Türen','an'][s.innen]],[/umluft/,T.umluft,()=>an(s.umluft)],[/front|frost|max/,T.frontscheibe,()=>an(s.frontscheibe)],[/heckscheibe|heckheiz/,T.heckscheibe,()=>an(s.heckscheibe)],
   [/luft.*(gesicht|mitte)|gesicht/,()=>T.luft('gesicht'),()=>an(s.luft_gesicht)],[/luft.*fu|fuss/,()=>T.luft('fuss'),()=>an(s.luft_fuss)],[/luft.*(scheibe|oben)/,()=>T.luft('scheibe'),()=>an(s.luft_scheibe)],[/klima_?auto|_auto$|automatik/,T.klimaauto,()=>an(s.klimaauto)],[/_ac$|klima/,T.ac,()=>an(s.ac)],
   [/tempomat_(can|aus)/,()=>{if(s.tempomat)T.tempomat();else b.sage('Tempomat ist aus');},tempo],[/tempomat|cruise/,T.tempomat,tempo],
@@ -130,7 +133,7 @@ export function griff(b,e){
   [/lauter/,()=>T.laut(s.laut+1),laut],[/leiser/,()=>T.laut(s.laut-1),laut],[/stumm|audio/,T.ton,()=>an(s.ton)],[/amfm|mode$|quelle/,()=>T.audio('quelle','quelle',/amfm/.test(id)?(s.quelle===0?1:0):(s.quelle+1)%3),()=>QUELLE[s.quelle]],[/auswurf|eject/,()=>{b.zuend(1);b.sage('Keine CD eingelegt');},()=>''],
   [/_[0-9]$/,()=>{const n=+id.at(-1);if(n>=1&&n<=6)T.audio('sender','sender',n);else b.sage('Auf den Plätzen 1 bis 6 liegen die Sender');},()=>vor()],[/zurueck$|titel_l|sender_l/,()=>T.sender(-1),vor],[/scan|titel|sender|vor$|radio/,()=>T.sender(1),vor],[/_sound$/,()=>T.audio('klang','klang',5),()=>'Höhen '+(s.klang>5?'+':'')+(s.klang-5)],
   [/t1|t2/,()=>{b.set('trip',1-s.trip);b.sage('Tageskilometer T'+(s.trip+1));},()=>'T'+(s.trip+1)],[/read|lesen/,()=>{b.sage(b.hinweistext?.()||'Keine Meldungen');b.gelesen=true;},()=>''],[/back/,()=>{T.seite(-1);},()=>''],[/menu|modus|mode|enter|bordcomputer|trip|pfeil|ok$/,()=>T.seite(1),()=>['Tempo','Reichweite','Verbrauch','Kühlwasser'][s.seite]]
- ])if(re.test(id)&&(x.taster||/taste|knopf|schalter/.test(id))&&x.art!=='fest'){if(!x.taster&&(x.rast||[]).length>1){g.soll=()=>/^(an|verriegelt|Track|Rennstrecke|blinkt|Aus)$/.test(status())?E:0;g.tippe=tippe;g.status=status;return g;}return taster(tippe,status);}
+ ])if(re.test(id)&&(x.taster||/taste|knopf|schalter/.test(id))&&x.art!=='fest'){if(!x.taster&&(x.rast||[]).length>1){g.soll=()=>/^(an|verriegelt|Track|Rennstrecke|blinkt|Aus)$/.test(status())?E:0;g.tippe=tippe;g.status=status;return g;}taster(tippe,status);if(/dsc/.test(id))g.lang=t=>{const n=t>4?2:t>2?1:-1;if(n<0||n===s.dsc)return n>0;b.zuend();b.set('dsc',n);return true;};if(/t1|trip/.test(id))g.lang=t=>{if(t<1.5)return false;if(b.tkm[s.trip]){b.tkm[s.trip]=0;b.version++;b.sage('Tageskilometer T'+(s.trip+1)+' auf null');}return true;};return g;}
  return frei();
 }
 export const QUELLE=['Radio FM','Radio AM','CD'];

@@ -14,10 +14,12 @@ import {radbild} from './fahren/bild.js';
 import {spiegelbilder} from './fahren/spiegel.js';
 import {pult} from './fahren/pult.js';
 import {hand} from './fahren/hand.js';
+import {riementrieb} from './riemen.js';
+import {bildtempo} from './antrieb-kern.js';
 const nb='\u00a0';
 const stil=()=>new Promise(k=>{if($('fa-stil'))return k();const l=document.createElement('link');l.id='fa-stil';l.rel='stylesheet';l.href='fahren/fahren.css';l.onload=l.onerror=k;document.head.append(l);});
 export async function start(kern){
- await stil();const {THREE,haken,parts,scene}=kern,F=kern.funktion,canvas=$('view');kern.state.t=0;kern.layout();kern.car.updateMatrixWorld(true);
+ await stil();kern.riemen??=riementrieb(kern);const {THREE,haken,parts,scene}=kern,F=kern.funktion,canvas=$('view');kern.state.t=0;kern.layout();kern.car.updateMatrixWorld(true);
  const A=neuerAntrieb(),bord=neuerBord(A);
  // ---------- Alles, was sich anfassen lässt: Funktionsteile und Gruppen aus dem Modell
  const liste=[],H=new THREE.Matrix4(),B=new THREE.Box3(),B1=new THREE.Box3(),V=new THREE.Vector3();
@@ -25,11 +27,11 @@ export async function start(kern){
  const lage=(node,x)=>{const P=new THREE.Vector3(),X=new THREE.Vector3();return{x,get dreh(){return P.fromArray(x.p).applyMatrix4(node.matrixWorld);},get achse(){return X.fromArray(x.a).transformDirection(node.matrixWorld);}};};
  function eintrag(id,ziel,seite,bauteil,node,x,netze,gross,quer=null){B.makeEmpty();for(const m of netze){let n=m;while(n&&n!==node&&!F.fnOf.has(n))n=n.parent;m.geometry.boundingBox||m.geometry.computeBoundingBox();H.copy((n||node).matrixWorld).invert().multiply(m.matrixWorld);B.union(B1.copy(m.geometry.boundingBox).applyMatrix4(H));}
   const mitte=B.isEmpty()?[...x.p]:B.getCenter(V).toArray(),e=Object.assign(lage(node,x),{id,ziel,seite,bauteil,node,netze,gross,mitte,w:0,mitteWelt:v=>v.fromArray(mitte).applyMatrix4(node.matrixWorld),nabe:v=>v.fromArray(x.p).applyMatrix4(node.matrixWorld)});
-  if(quer)e.quer=Object.assign(lage(node,quer.x),{id:quer.id});e.voll=ende(x);const g=e.griff=griff(bord,e);e.lr=g.lr;e.bedienbar=netze.length>0&&!g.leer&&!!(g.tippe||g.ziehbar||g.druck||g.halte||g.wippe||g.stick);liste.push(e);return e;}
+  if(quer)e.quer=Object.assign(lage(node,quer.x),{id:quer.id});e.voll=ende(x);e.weit=!B.isEmpty()&&B.getSize(V).length()>.24;const g=e.griff=griff(bord,e);e.lr=g.lr;e.bedienbar=netze.length>0&&!g.leer&&!!(g.tippe||g.ziehbar||g.druck||g.halte||g.wippe||g.stick);liste.push(e);return e;}
  const GR=F.gruppen,GROSS=/^(tuer|haube|heck|lenkung|rad_)/,vergeben=new Set(),bund=new Map();
  for(const[id,L]of F.teile)for(const t of L){const k=[id,t.seite,t.part?.name].join('|');if(!bund.has(k))bund.set(k,[]);bund.get(k).push(t);}      // mehrere Stücke mit einer Kennung (Lamellen einer Düse) gehören zusammen
  for(const L of bund.values()){const t=L.find(q=>q.x.griff)||L[0],id=t.x.fn,links=t.seite==='links',N=[];for(const q of L)q.node.traverse(m=>{if(m.isMesh)N.push(m);});
-  const g=t.x.art==='fest'&&GR.has(t.x.gruppe)?t.x.gruppe:null,x=g?{...seitlich(GR.get(g),links&&GR.get(g).seite),n:t.x.n,tut:t.x.tut||GR.get(g).tut}:t.x,qn=t.x.quer||id+'_hoch',q=GR.has(qn)?{id:qn,x:seitlich(GR.get(qn),links&&GR.get(qn).seite)}:null;if(g)vergeben.add(g+'/'+(GR.get(g).seite?t.seite:''));
+  const g=t.x.art==='fest'&&GR.has(t.x.gruppe)?t.x.gruppe:null,x=g?{...seitlich(GR.get(g),links&&GR.get(g).seite),n:t.x.n,tut:/Gruppe/.test(t.x.tut)?GR.get(g).tut:t.x.tut||GR.get(g).tut}:t.x,qn=t.x.quer||id+'_hoch',q=GR.has(qn)?{id:qn,x:seitlich(GR.get(qn),links&&GR.get(qn).seite)}:null;if(g)vergeben.add(g+'/'+(GR.get(g).seite?t.seite:''));
   eintrag(id,g||id,t.seite,t.part?.name||'',t.node,x,N,false,q).t=t;}
  for(const[id,g]of GR)for(const seite of g.seite?['rechts','links']:['']){if(vergeben.has(id+'/'+seite))continue;const N=[];let node=null;for(const[n,L]of F.dabei)if(L.some(d=>d.id===id&&(!seite||d.seite===seite))){node??=n;n.traverse(m=>{if(m.isMesh)N.push(m);});}
   eintrag(id,id,seite,'',node||kern.car,seitlich(g,seite==='links'),N,GROSS.test(id));}
@@ -76,10 +78,10 @@ export async function start(kern){
  function ebenen(){const v=innen;if(v!==nurbild){nurbild=v;for(const p of NURBILD)for(const m of p.meshes)v?m.layers.disable(0):m.layers.enable(0);bild.einrichten(v);}const klar=sicht==='roentgen';for(const p of parts)for(const m of p.meshes)if(m.userData.eb2??=m.layers.isEnabled(2))(klar&&m.material===kern.ghost)||(v&&NURBILD.has(p))?m.layers.disable(2):m.layers.enable(2);licht.anwenden();spiegel.anwenden();hebe(true);}
  // ---------- Hervorheben und Schild mit Namen und Wirkung
  const schild=document.createElement('div'),sb=document.createElement('b'),ss=document.createElement('span'),sd=document.createElement('div'),hellCache=new Map();schild.id='fa-tipp';schild.hidden=true;schild.setAttribute('role','status');schild.append(sb,ss,sd);let gezeigt=null,schildUhr=0,sx=0,sy=0,sf=false;
- const hell=(m,g)=>{const k=g?'g':'t';let c=hellCache.get(m);if(!c)hellCache.set(m,c={});if(!c[k]){const n=kern.hook(m.clone(),m.userData.kind);n.userData={...m.userData};if(n.emissive){n.emissive=new THREE.Color(1,.93,.84);n.emissiveMap=null;n.emissiveIntensity=g?.035:.16;}c[k]=n;}return c[k];};
+ const hell=(m,g)=>{const k=g?'g':'t';let c=hellCache.get(m);if(!c)hellCache.set(m,c={});if(!c[k]){const n=kern.hook(m.clone(),m.userData.kind);n.userData={...m.userData};if(n.emissive){n.emissive=new THREE.Color(1,.93,.84);n.emissiveMap=null;n.emissiveIntensity=g?.010:.045;}c[k]=n;}return c[k];};
  let leuchtet=[];
  function hebe(neu=false){const e=gezeigt;if(leuchtet.length&&(neu||leuchtet.e!==e)){if(!neu)for(const m of leuchtet)if(m.material!==kern.ghost)m.material=licht.stoff(m)||m.userData.mat;leuchtet=[];leuchtet.e=null;}
-  if(e&&leuchtet.e!==e){leuchtet=e.netze.filter(m=>m.userData.griff===liste.indexOf(e)+1&&m.material!==kern.ghost&&!m.material.emissiveMap&&!licht.stoff(m)&&!spiegel.ist(m)&&m.userData.mat.userData.kind!=='glass');leuchtet.e=e;for(const m of leuchtet)m.material=hell(m.userData.mat,e.gross||/^scheibe/.test(e.id));}}
+  if(e&&leuchtet.e!==e){leuchtet=e.netze.filter(m=>m.userData.griff===liste.indexOf(e)+1&&m.material!==kern.ghost&&!m.material.emissiveMap&&!licht.stoff(m)&&!spiegel.ist(m)&&m.userData.mat.userData.kind!=='glass');leuchtet.e=e;for(const m of leuchtet)m.material=hell(m.userData.mat,e.gross||e.weit);}}
  function texte(){if(!gezeigt)return;const g=gezeigt.griff,w=g.wirkung,t=g.status();if(sb.textContent!==g.name)sb.textContent=g.name;if(ss.textContent!==t)ss.textContent=t;if(sd.textContent!==w)sd.textContent=w;}
  function zeige(e,x=0,y=0,finger=false,dauer=0){if(e!==gezeigt){gezeigt=e;hebe();kern.wake();}schildUhr=dauer;schild.hidden=!e;if(!e)return;texte();sx=x;sy=y;sf=finger;platz();}
  function platz(){const w=schild.offsetWidth,h=schild.offsetHeight,x=sf?sx-w/2:sx+18,y=sf?sy-h-54:sy+20,X=Math.max(12,Math.min(innerWidth-w-12,x)),Y=y+h>innerHeight-12?sy-h-14:y<8?Math.min(sy+60,innerHeight-h-12):y;schild.style.transform=`translate(${Math.round(X)}px,${Math.round(Y)}px)`;}
@@ -106,6 +108,7 @@ export async function start(kern){
   bewege(dt);P.takt(dt);const key=(haube()?1:0)+(heck()?2:0)+'';if(key!==merk){merk=key;kern.apply();}
   let neu=sichten.takt(dt);neu=licht.takt(dt,innen)||neu;neu=luft.takt(dt,innen,$('fa-klima')&&!$('fa-klima').hidden)||neu;neu=display.takt(dt)||neu;neu=bild.takt(dt,innen&&!sichten.fliegt)||neu;neu=spiegel.takt(dt,innen,sichten.fliegt)||neu;
   if(roent?.wurzel.visible){roent.pose(A,dt*(zeitlupe?lupeWert:1));neu=neu||A.z.oM>.1||A.z.v!==0||ruhig>0;}
+  if(kern.riemen&&haube()&&!innen&&A.z.oM>.1)neu=kern.riemen.dreh(bildtempo(drehzahl(A))*dt)||neu;
   if(gezeigt){texte();if(schildUhr>0&&(schildUhr-=dt)<=0)zeige(null);}
   const regt=vz!==A.z.v||vm!==A.z.oM&&!innen||alt!==A.lenk;ruhig=regt||neu?6:Math.max(0,ruhig-1);return neu||ruhig>0;
  });

@@ -39,7 +39,7 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
    case'innenspiegel':bord.set('isx',klemm(bord.s.isx+(ev.clientX-(q.x1??q.x0))/140,-1,1));bord.set('isy',klemm(bord.s.isy-(ev.clientY-(q.y1??q.y0))/140,-1,1));q.x1=ev.clientX;q.y1=ev.clientY;break;
    case'duese':g.lenke(q.d[0]+dx/60,q.d[1]+dy/60);break;      // Lamellen: seitlich und in der Höhe zugleich
    case'stick':g.stelle(klemm(dx/34,-1,1),klemm(-dy/34,-1,1));break;
-   case'halte':g.gedrueckt=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):(dx>0?1:-1);break;
+   case'halte':q.hoch=g.hoch&&Math.abs(dy)>Math.abs(dx);g.gedrueckt=q.hoch?(dy<0?1:-1):Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):(dx>0?1:-1);break;
    case'zug':if(q.kq&&q.richtung==null){const n=k=>Math.abs(dx*k[0]+dy*k[1])/Math.hypot(...k);q.richtung=n(q.kq)>n(q.k)*1.15?'quer':'haupt';}if(q.richtung==='quer'){g.quer.ziehe(klemm(dx*q.kq[0]+dy*q.kq[1],0,1));break;}g.ziehe(klemm(q.w0+dx*q.k[0]+dy*q.k[1],Math.min(e.x.von,e.x.bis),Math.max(e.x.von,e.x.bis)));break;
    case'tipp':if(e.umher&&Math.hypot(dx,dy)>5){g.gedrueckt=0;fasse(e.umher,q,ev);q.gezogen=true;if(q.art==='stick'||q.art==='zug')zeige(e.umher,ev.clientX,ev.clientY,ev.pointerType!=='mouse');break;}      // Taste in der Mitte eines Drehknopfs: Ziehen dreht den Knopf
      if(Math.hypot(dx,dy)>14&&innen()){g.gedrueckt=0;q.art='blick';q.x=ev.clientX;q.y=ev.clientY;zeige(null);}}
@@ -50,8 +50,8 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
   switch(q.art){case'lenkrad':bord.lenkhand=false;break;case'saeule':case'innenspiegel':if(kurz&&q.art==='innenspiegel')g.tippe();break;
    case'wippe':g.gedrueckt=0;if(!abbruch)g.wippe(q.oben);break;case'stick':g.stelle(0,0);if(kurz&&g.stoss){g.stelle(...q.seite);bord.stickruhe=.16;g.stoss(...q.seite);}else if(q.gezogen&&/joy/.test(e.id)&&g.stoss)g.stoss((ev0.x-q.x0),(q.y0-ev0.y));break;
    case'kulisse':bord.hebelhand=null;if(kurz){const w=A.wunsch.gang;T.gang(w===-1||w===6?0:w+1);}else A.hebel[0]=q.h[0],A.hebel[1]=q.h[1];break;
-   case'pedal':g.los();break;case'druck':g.gedrueckt=0;g.druck(false);break;case'halte':g.gedrueckt=0;if(kurz&&performance.now()-q.t<340)g.tippe();break;
-   default:g.gedrueckt=0;if(kurz&&g.tippe)g.tippe();else if(q.richtung==='quer')g.quer.los();else g.los?.();}
+   case'pedal':g.los();break;case'druck':g.gedrueckt=0;g.druck(false);break;case'halte':g.gedrueckt=0;if(kurz&&(q.lief||0)<2)g.tippe();break;
+   default:g.gedrueckt=0;if(q.war){/* langes Drücken hat schon gewirkt */}else if(kurz&&g.tippe)g.tippe();else if(q.richtung==='quer')g.quer.los();else g.los?.();}
   bord.version++;kern.wake();
  }
  const D={
@@ -84,7 +84,8 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
   takt(dt){
    if(taste.has('gas'))A.wunsch.gas=Math.min(1,A.wunsch.gas);const l=(taste.has('rechts')?1:0)-(taste.has('links')?1:0);if(l){A.wunsch.lenk=klemm(A.wunsch.lenk+l*dt*.75,-1,1);bord.tastlenkt=true;}else bord.tastlenkt=false;
    if(!bord.lenkhand&&!l&&kmh(A)>4&&A.wunsch.lenk){const r=dt*Math.min(1.1,kmh(A)/45);A.wunsch.lenk=Math.abs(A.wunsch.lenk)<=r?0:A.wunsch.lenk-Math.sign(A.wunsch.lenk)*r;}      // losgelassen stellt sich die Lenkung beim Fahren von selbst zurück
-   for(const q of Z.values())if(q.art==='halte'&&(q.gezogen||performance.now()-q.t>340)){q.e.griff.halte(q.e.griff.gedrueckt,dt);kern.wake();}else if(q.art==='stick'&&q.gezogen){q.e.griff.halte(1,dt);kern.wake();}
+   for(const q of Z.values())if(q.art==='halte'&&(q.gezogen||performance.now()-q.t>340)){q.lief=(q.lief||0)+1;(q.hoch?q.e.griff.hoch:q.e.griff.halte)(q.e.griff.gedrueckt,dt);kern.wake();}else if(q.art==='stick'&&q.gezogen){q.e.griff.halte(1,dt);kern.wake();}
+   for(const q of Z.values())if(q.art==='tipp'&&q.e.griff.lang&&!q.gezogen&&q.e.griff.lang((performance.now()-q.t)/1000)){q.war=true;kern.wake();}
    if(bord.stickruhe>0&&(bord.stickruhe-=dt)<=0)for(const k in bord.stick)bord.stick[k]=0;
    if(neuMaus&&maus&&!Z.size&&!sichten.fliegt&&!G.wartet){neuMaus=false;const[x,y]=maus;G.schwebe(x,y).then(e=>{if(e===undefined||!aktiv||Z.size)return;schwebt=e&&(e.griff.tippe||e.griff.ziehbar||e.griff.druck)?e:null;canvas.classList.toggle('greifbar',!!schwebt);zeige(schwebt,x,y,false);});}
   }};

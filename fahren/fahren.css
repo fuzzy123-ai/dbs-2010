@@ -37,6 +37,7 @@
 #fa-hilfe{z-index:3;background:var(--solid)}#fa-hilfe h2{margin:0 0 8px;font-size:20px;font-weight:600}#fa-hilfe dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px;font-size:15px}#fa-hilfe dt{font-weight:600;white-space:nowrap}#fa-hilfe dd{margin:0;color:var(--dim)}#fa-hilfe button{border-color:var(--line)}
 body[data-bereich=fahren] canvas{cursor:default}body[data-bereich=fahren] canvas.greifbar{cursor:pointer}body[data-bereich=fahren] canvas.greift{cursor:grabbing}
 body.fa-innen header{opacity:0}
+@media(max-width:1020px){.lang{display:none}}
 @media(min-width:761px) and (max-width:1180px) and (min-height:481px){.fa-stapel{grid-template-columns:auto}.fa-stapel .main{grid-column:auto}.fa-stapel button{min-height:44px}.fa-pult{gap:12px}.fa-reihe.pult{min-height:144px}}
 @media(max-width:760px) and (min-height:481px){
  body[data-bereich=fahren] header{opacity:0}
@@ -67,3 +68,7 @@ body.fa-innen header{opacity:0}
  #fa-bild{right:10px;top:8px;width:168px;height:112px}
  #fa-hilfe{left:50%;transform:translateX(-50%);right:auto;top:8px;width:min(520px,92vw);max-height:calc(100vh - 80px)}
 }
+/* Schmale Leiste im Cockpit: eine Zeile, das Bild bleibt frei */
+.fa-anlass[hidden]{display:none}.fa.zu .lang{display:none}.fa.zu .fa-tabs button[aria-selected=true]{color:var(--dim);border-bottom-color:transparent}
+#dock.schmal{width:max-content;max-width:calc(100% - 32px);flex-wrap:nowrap;padding:7px 10px}#dock.schmal #feld{flex:0 1 auto;flex-wrap:nowrap}#dock.schmal .fa{flex:0 1 auto}#dock.schmal #fa-sicht{order:2;margin:0;padding-left:10px;border-left:1px solid var(--line)}#dock.schmal button{padding:0 11px}
+@media(max-width:1180px){#dock.schmal .fa-rechts{display:none}}

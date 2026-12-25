@@ -3,18 +3,19 @@ export function leuchten(kern,liste,bord){
  const {THREE,scene,camera}=kern;
  // Licht addiert nur Farbe und lässt die Deckkraft stehen: hinter dem durchsichtigen Bild liegt der Studiogrund der Seite
  const PLUS={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
- const FARBE={weiss:[1,.965,.90],warm:[1,.80,.52],rot:[1,.010,.006],gelb:[1,.42,.035],gruen:[.12,1,.32],blau:[.16,.42,1]},REGEL=/^(ledw|needle|druck|zeiger)$/;
+ const FARBE={weiss:[1,.965,.90],warm:[1,.80,.52],rot:[1,.022,.014],gelb:[1,.33,.012],gruen:[.12,1,.32],blau:[.16,.42,1]},REGEL=/^(ledw|needle|druck|zeiger)$/;
  // Kennung -> Schlüssel im Bordnetz, Farbe, Stärke, Hofgröße in m, Anstieg in s
- const art=e=>{const i=e.id,h=/^(Rück|Heck|Kennz)/.test(e.bauteil),q=e.lr;if(/^(kl|led)_/.test(i))return[i,e.x.farbe||'gelb',1.5,.016,.03];if(/^(taste|schalter|regler)/.test(i))return null;
+ const art=e=>{const i=e.id,h=/^(Rück|Heck|Kennz)/.test(e.bauteil),q=e.lr;if(/^(kl|led)_/.test(i))return[i,e.x.farbe||'gelb',1.05,.016,.03];if(!/^(licht|leuchte|leselicht|innenlicht|innenleuchte|kennzeichen|ambiente|einstieg|fussraum)/.test(i))return null;
   if(/lese/.test(i))return['lese_'+q,'warm',2.2,.10,.06];if(/innen|ambiente|fussraum|einstieg|tuerlicht/.test(i))return['innen','warm',1.8,.12,.12];
-  if(/blink/.test(i))return['blink_'+q,'gelb',h?2.6:3.2,h?.17:.20,h?.02:.06];if(/rueckfahr/.test(i))return['rueckfahr','weiss',2.6,.18,.05];if(/nebel/.test(i))return['nebel','rot',1.9,.18,.03];
-  if(/brems/.test(i))return['brems','rot',2.1,/3$/.test(i)?.10:.15,.02];if(/kennz/.test(i))return['stand','weiss',.8,.05,.05];if(/fern/.test(i))return['fern','weiss',9,.42,.07];if(/abblend/.test(i))return['abblend','weiss',8,.36,.16];
-  if(/stand|tagfahr|begrenz/.test(i))return h?['rueck','rot',.9,.10,.03]:['stand','weiss',2.4,.09,.05];if(/rueck|schluss/.test(i))return['rueck','rot',1.1,.12,.03];return null;};
+  if(/blink/.test(i))return['blink_'+q,'gelb',1.25,h?.17:.20,h?.02:.06];if(/rueckfahr/.test(i))return['rueckfahr','weiss',2.6,.18,.05];if(/nebel/.test(i))return['nebel','rot',1.2,.18,.03];
+  if(/brems/.test(i))return['brems','rot',1.2,/3$/.test(i)?.10:.15,.02];if(/kennz/.test(i))return['stand','weiss',.8,.05,.05];if(/fern/.test(i))return['fern','weiss',9,.42,.07];if(/abblend/.test(i))return['abblend','weiss',8,.36,.16];
+  if(/stand|tagfahr|begrenz/.test(i))return h?['rueck','rot',.42,.10,.03]:['stand','weiss',2.4,.09,.05];if(/rueck|schluss/.test(i))return['rueck','rot',.42,.12,.03];return null;};
  const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);for(const[p,a]of[[0,1],[.05,.80],[.12,.40],[.25,.155],[.45,.052],[.7,.013],[1,0]])g.addColorStop(p,`rgba(255,255,255,${a})`);c.fillStyle=g;c.fillRect(0,0,128,128);
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.NoColorSpace;
  const L=[],D=new THREE.Vector3(),M=new THREE.Vector3();
  for(const e of liste){const a=!e.gross&&e.netze.length&&art(e);if(!a)continue;const f=FARBE[a[1]],hinten=e.mitte[0]>2.4&&!/lese|innen/.test(e.id),innen=/lese|innen|ambiente|fuss|einstieg|^kl_|^led_/.test(e.id),vorn_=/^(kl|led)_/.test(e.id);
-  const netze=e.netze.map(m=>{const b=m.userData.mat,q=kern.hook(b.clone(),b.userData.kind);q.userData={...b.userData};q.emissive=new THREE.Color(...f);q.emissiveMap=null;return{m,q,b,op:b.opacity,tr:b.transparent};});
+  const netze=e.netze.map(m=>{const b=m.userData.mat,q=kern.hook(b.clone(),b.userData.kind);q.userData={...b.userData};if(!/weiss|warm/.test(a[1]))q.toneMapped=false;if(a[1]==='rot')q.color.setRGB(.05,0,0);      // farbiges Licht bleibt farbig, die Tonkurve würde es ausbleichen
+   q.emissive=new THREE.Color(...f);q.emissiveMap=null;return{m,q,b,op:b.opacity,tr:b.transparent};});
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:new THREE.Color(...f),...PLUS,depthTest:false,depthWrite:false,transparent:true,opacity:0}));s.visible=false;s.renderOrder=20;scene.add(s);
   L.push({e,netze,s,k:a[0],staerke:a[2],hof:a[3],tau:a[4],w:0,an:false,innen,dir:vorn_?[.9,.3,0]:innen?[0,-1,0]:hinten?[1,0,e.mitte[2]>.55?.35:e.mitte[2]<-.55?-.35:0]:[-1,0,e.mitte[2]>0?.16:-.16]});}
  // Zündschlüssel aus Glas: rot, sobald er zum Starten bereit ist, weiß bei laufendem Motor
@@ -44,7 +45,7 @@ export function leuchten(kern,liste,bord){
   takt(dt,innenraum){let neu=false;const S=bord.licht;S.start=S.start_rot||S.start_weiss?1:0;if(st&&S.start){const q=L.at(-1).netze;for(const n of q){const f=S.start_weiss?FARBE.weiss:FARBE.rot;if(n.f!==f){n.f=f;n.q.emissive.setRGB(...f);neu=true;}}}
    for(const l of L){const z=S[l.k]||0;if(l.w!==z){const v=dt/(z>l.w?l.tau:l.tau*1.7);l.w=Math.abs(z-l.w)<=v?z:l.w+Math.sign(z-l.w)*v;neu=true;const an=l.w>.003;
      for(const n of l.netze){n.q.emissiveIntensity=l.staerke*l.w*l.w;if(n.tr)n.q.opacity=n.op+(.96-n.op)*l.w;if(an!==l.an&&n.m.material!==kern.ghost)n.m.material=an?n.q:n.b;}l.an=an;}
-    if(l.an){l.e.mitteWelt(M);D.copy(camera.position).sub(M).normalize();const d=l.dir,f=(D.x*d[0]+D.y*d[1]+D.z*d[2])/Math.hypot(d[0],d[1],d[2]),sicht=innenraum&&!l.innen?0:Math.max(0,(f-.05)/.95);const o=l.w*l.w*(.16*sicht+.84*sicht**3);l.s.visible=o>.004&&l.hof>0;if(l.s.visible){l.s.position.copy(M).addScaledVector(D,.05);const g=l.hof*(.75+.6*sicht)*(.8+.2*l.w);l.s.scale.set(g,g,1);l.s.material.opacity=Math.min(1,o);}}else l.s.visible=false;}
+    if(l.an){l.e.mitteWelt(M);D.copy(camera.position).sub(M).normalize();const d=l.dir,f=(D.x*d[0]+D.y*d[1]+D.z*d[2])/Math.hypot(d[0],d[1],d[2]),sicht=innenraum!==l.innen?0:Math.max(0,(f-.05)/.95);const o=l.w*l.w*(.16*sicht+.84*sicht**3);l.s.visible=o>.004&&l.hof>0;if(l.s.visible){l.s.position.copy(M).addScaledVector(D,.05);const g=l.hof*(.75+.6*sicht)*(.8+.2*l.w);l.s.scale.set(g,g,1);l.s.material.opacity=Math.min(1,o);}}else l.s.visible=false;}
    for(const k of['abblend','fern','rueck','brems','rueckfahr','blink_l','blink_r','nebel']){const z=S[k]||0,a=ist[k]||0;ist[k]=Math.abs(z-a)<.01?z:a+(z-a)*Math.min(1,dt*22);}
    let u=vorn.u;u.a.value=ist.abblend;u.b.value=ist.fern;u.l.value=ist.blink_l;u.r.value=ist.blink_r;vorn.m.visible=boeden&&!innenraum&&ist.abblend+ist.fern+ist.blink_l+ist.blink_r>.01;
    u=hint.u;u.a.value=ist.rueck*.35+ist.brems+ist.nebel*.6;u.b.value=ist.rueckfahr;u.l.value=ist.blink_l;u.r.value=ist.blink_r;hint.m.visible=boeden&&!innenraum&&u.a.value+ist.rueckfahr+ist.blink_l+ist.blink_r>.01;

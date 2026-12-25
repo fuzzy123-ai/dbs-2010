@@ -12,13 +12,13 @@ const nb='\u00a0',upm=n=>Math.round(n/50)*50+nb+'U/min';
 export {GANGNAME};
 
 // ---------------------------------------------------------------- Zeitlupe
-export const LEERLAUF_BILD=144;                                    // Grad je Sekunde im Bild bei Leerlaufdrehzahl: eine Umdrehung in 2,5 s
-const ANTEIL=.42;                                                  // je Bild höchstens dieser Anteil einer Zahnteilung, sonst scheint das Rad stillzustehen oder rückwärts zu laufen
+export const LEERLAUF_BILD=66;                                     // Grad je Sekunde im Bild bei Leerlaufdrehzahl: eine Umdrehung in gut 5 s
+const ANTEIL=.46;                                                  // je Bild höchstens dieser Anteil einer Zahnteilung, sonst scheint das Rad stillzustehen oder rückwärts zu laufen
 let bps=60;
-/** wirkliche Drehzahl (U/min) -> Drehung im Bild (Grad je Sekunde). Steigt mit der Wurzel der Drehzahl und bleibt immer unter der Grenze, der das Auge folgen kann */
+/** wirkliche Drehzahl (U/min) -> Drehung im Bild (Grad je Sekunde). Steigt im selben Verhältnis wie die Drehzahl, damit man das Gasgeben sieht, und bleibt unter der Grenze, der das Auge folgen kann */
 export function bildtempo(n,zl=1,fein=18){
- const a=Math.abs(n);if(a<1e-6||zl<=0)return 0;const u=a/F.leerlauf,roh=LEERLAUF_BILD*zl*(u<.1?u*3.16228:Math.sqrt(u)),x=roh/(ANTEIL*360/fein*bps),q=x*x;
- return Math.sign(n)*roh/Math.sqrt(Math.sqrt(1+q*q));
+ const a=Math.abs(n);if(a<1e-6||zl<=0)return 0;const roh=LEERLAUF_BILD*zl*a/F.leerlauf,x=roh/(ANTEIL*360/fein*bps),q=x**6;
+ return Math.sign(n)*roh/(1+q)**(1/6);
 }
 
 // ---------------------------------------------------------------- Zustand
@@ -115,7 +115,7 @@ function tick(h){
 
 // ---------------------------------------------------------------- Anzeigewinkel: jede Welle in Zeitlupe, fest verbundene Wellen immer im genauen Verhältnis
 function dreheBild(dt){
- const zl=option.halt?0:option.zeitlupe,fein=option.feinheit,nM=z.nMot,nE=z.nEin,nA=z.v/RK*AR/U;let dM,dE,dA,grenze=.47*360/fein,q;
+ const zl=option.halt?0:option.zeitlupe,fein=option.feinheit,nM=z.nMot,nE=z.nEin,nA=z.v/RK*AR/U;let dM,dE,dA,grenze=.485*360/fein,q;
  const zielI=rate(z.gang||z.ziel).i;if(zielI)igBild=z.gang?zielI:igBild*zielI<0?zielI:igBild+(zielI-igBild)*Math.min(1,dt*5);
  if(zl>0){
   dM=bildtempo(nM,zl,fein)*dt;if(anlassen>0)dM*=1-.42*Math.cos(winkel.phi*Math.PI/30);      // Anlasser: jede Verdichtung bremst kurz

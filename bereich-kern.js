@@ -160,7 +160,7 @@ export async function abschnitt(kern,cfg){
  const kp=V();let kq=0,ruhe=0,standA=-1;
  function takt(dt,now){
   if(!an)return false;const sz=soll();let neu=false;if(T.s!==sz){const v=ruhig?9:dt*1.5;T.s=Math.abs(sz-T.s)<=v?sz:T.s+Math.sign(sz-T.s)*v;neu=true;}
-  if(selbst&&geladen&&T.s>.6&&!antrieb.laeuft&&!antrieb.startet&&cfg.selbst&&!ruhig){selbst=false;antrieb.start(true);}
+  if(selbst&&geladen&&T.s>(cfg.selbstAb??.6)&&!antrieb.laeuft&&!antrieb.startet&&cfg.selbst&&!ruhig){selbst=false;antrieb.start(true);}
   antrieb.takt(dt,now);const lief=antrieb.stand!==standA;standA=antrieb.stand;if(pausiert){standA=-1;return false;}stile();KF.stelle(T.p,dt,bereich.kamera);
   if(geladen&&(lief||neu||T.neu>0)){cfg.stelle(dt,T);for(const n of cfg.pakete)g.satz[n].lege(neu||T.neu>0);if(T.neu>0)T.neu--;neu=true;}
   if(cfg.takt?.(dt,T))neu=true;

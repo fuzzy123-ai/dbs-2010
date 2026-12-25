@@ -3,7 +3,7 @@
 export function spiegelbilder(kern,liste,bord){
  const {THREE,scene,camera}=kern,R=kern.renderer,s=bord.ist,L=[],cam=new THREE.PerspectiveCamera(),grund=new THREE.Color(0x202226),alt=new THREE.Color();
  const V=()=>new THREE.Vector3(),n=V(),c=V(),zu=V(),e1=V(),v=V(),re=V(),ho=V(),eb=new THREE.Plane(),eb4=new THREE.Vector4(),q4=new THREE.Vector4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),alteLage=new THREE.Vector4(),alterSchnitt=new THREE.Vector4(),ort=new THREE.Vector2();
- for(const e of liste){const innen=/^innenspiegel/.test(e.id),aussen=/^spiegelglas/.test(e.id);if(!innen&&!aussen)continue;const netze=e.netze.filter(m=>/mirror/.test(m.userData.mat.name));if(!netze.length)continue;
+ for(const e of liste){const innen=/^innenspiegel/.test(e.id),aussen=e.id==='spiegelglas';if(!innen&&!aussen)continue;const netze=e.netze.filter(m=>/mirror/.test(m.userData.mat.name));if(!netze.length)continue;
   const box=new THREE.Box3();for(const m of netze){m.geometry.computeBoundingBox();const h=m.matrixWorld.clone().premultiply(e.node.matrixWorld.clone().invert());box.union(m.geometry.boundingBox.clone().applyMatrix4(h));}
   const B=innen?512:256,H=innen?144:192,tex=new THREE.FramebufferTexture(B,H);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   const mat=new THREE.ShaderMaterial({uniforms:{bild:{value:tex},pm:{value:new THREE.Matrix4()},hell:{value:0}},vertexShader:'uniform mat4 pm;varying vec4 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=pm*w;gl_Position=projectionMatrix*viewMatrix*w;}',

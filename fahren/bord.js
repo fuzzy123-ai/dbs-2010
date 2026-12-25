@@ -1,5 +1,6 @@
 // Bordnetz und Bedienung: ein gemeinsamer Zustand für Cockpit und Leiste. Ohne DOM und ohne three, unter node prüfbar.
 // neuerBord() liefert den Zustand s (Schalterstellungen), ist (was sich langsam bewegt), licht (Soll-Helligkeit je Lampe) und tu (Handlungen). Welches Teil was bewirkt: kennung.js
+import {hupton} from './ton.js';
 import {starten,abstellen,schalte,kmh} from './antrieb.js';
 const klemm=(x,a,b)=>x<a?a:x>b?b:x,nb='\u00a0';
 export const PAUSE=[1.5,3,5,7,9.5,12];
@@ -15,7 +16,7 @@ export function neuerBord(A){
  const ist={tuer_l:0,tuer_r:0,fenster_l:0,fenster_r:0,haube:0,heck:0,tank:0,handschuh:0,sitz_l:0,sitz_r:0,hoehe_l:0,hoehe_r:0,lehne_l:0,lehne_r:0,spx_l:0,spy_l:0,spx_r:0,spy_r:0,angeklappt:0,blende_l:0,blende_r:0,navi:0,klapp_l:0,klapp_r:0};
  const RATE={tuer_l:.85,tuer_r:.85,fenster_l:.38,fenster_r:.38,haube:.7,heck:.8,tank:1.8,handschuh:2.2,sitz_l:.45,sitz_r:.45,hoehe_l:.6,hoehe_r:.6,lehne_l:.4,lehne_r:.4,spx_l:.9,spy_l:.9,spx_r:.9,spy_r:.9,angeklappt:.6,blende_l:2,blende_r:2,navi:.9,klapp_l:1.1,klapp_r:1.1};
  const roh={...ist};
- const b={A,s,ist,version:1,text:'',zeit:0,zeigezeit:0,phase:0,blinkAn:false,wisch:0,wischWarte:0,einmal:0,bewaffnet:false,kurz:new Map(),halte:null,wasch:0,check:0,uhr:0,km:0,tank:50,scheibe:.012,ziehhand:0,fernzug:0,wischzug:0,
+ const b={A,s,ist,version:1,text:'',zeit:0,zeigezeit:0,phase:0,blinkAn:false,wisch:0,wischWarte:0,einmal:0,bewaffnet:false,kurz:new Map(),halte:null,wasch:0,check:0,uhr:0,km:0,tkm:[0,0],tank:50,scheibe:.012,ziehhand:0,fernzug:0,wischzug:0,
   licht:{abblend:0,fern:0,stand:0,blink_l:0,blink_r:0,rueck:0,brems:0,rueckfahr:0,nebel:0,innen:0,lese_l:0,lese_r:0,armatur:0},      // Soll-Helligkeit 0..1 je Lampe
   sage(t,d=3){b.text=t;b.zeit=d;},
   set(k,v){if(s[k]===v)return;s[k]=v;b.version++;},
@@ -58,7 +59,7 @@ function handlungen(b){
   audio(t,k,v){b.zuend(1);if(k)b.set(k,v);b.set('ton',true);b.zeig=t;b.zeigezeit=2.5;b.version++;},navi(){b.zuend(1);b.set('navi',s.navi>.5?0:1);},
   tempo(d){b.zuend();if(kmh(A)<40&&!s.tempomat){b.sage('Der Tempomat arbeitet ab 40'+nb+'km/h');return;}b.set('tempomat',Math.max(40,(s.tempomat||Math.round(kmh(A)))+(s.tempomat?d*2:0)));b.sage('Tempomat hält '+s.tempomat+nb+'km/h');},
   tempomat(){b.zuend();if(s.tempomat){b.set('tempomat',0);b.sage('Tempomat aus');}else if(kmh(A)<40)b.sage('Der Tempomat arbeitet ab 40'+nb+'km/h');else{b.set('tempomat',Math.round(kmh(A)));b.sage('Tempomat hält '+s.tempomat+nb+'km/h');}},
-  hupe(an){b.set('hupe',!!an);if(an)b.sage('Hupe, hier ohne Ton',1.5);},seite(d=1){b.zuend(1);b.set('seite',(s.seite+d+4)%4);},hell(v){b.set('hell',klemm(v,.15,1));}
+  hupe(an){if(!!an===s.hupe)return;b.set('hupe',!!an);hupton(!!an);if(an)b.sage('Hupe',1.2);},seite(d=1){b.zuend(1);b.set('seite',(s.seite+d+4)%4);},hell(v){b.set('hell',klemm(v,.15,1));}
  };
  return T;
 }
@@ -79,7 +80,7 @@ function takt(b,roh,RATE,dt){
   const vor=b.wisch;b.wisch+=dt/(stufe===3?.92:1.35);if(b.wisch>=1)b.wisch=stufe>1||s.waschen||b.wasch>0?b.wisch-1:0;if(vor===0&&b.wisch===0)b.wisch=1e-4;}
  if(s.klimaauto){const n=klemm(Math.round(2+Math.abs(s.temp-21)*.9),2,7);if(n!==s.geblaese){b.uhrauto=(b.uhrauto||0)+dt;if(b.uhrauto>.35){b.uhrauto=0;b.set('geblaese',s.geblaese+Math.sign(n-s.geblaese));}}}
  if(s.tempomat){if(A.wunsch.bremse>.05||A.wunsch.kupplung>.3||!z.gang||!z.laeuft)b.set('tempomat',0);else A.wunsch.gas=Math.max(A.gasPedal||0,klemm((s.tempomat-v)*.06+.10,0,.6));}
- b.km+=v/3600*dt;if(z.laeuft)b.tank=Math.max(8,b.tank-dt*(.0006+.012*A.gas*Math.min(1,z.oM/600)));
+ b.km+=v/3600*dt;b.tkm[0]+=v/3600*dt;b.tkm[1]+=v/3600*dt;if(z.laeuft)b.tank=Math.max(8,b.tank-dt*(.0006+.012*A.gas*Math.min(1,z.oM/600)));
  // Lampen
  const L=b.licht,an=s.zuendung===2;L.abblend=an&&s.licht===2?1:0;L.fern=(an&&s.licht===2&&s.fern)||s.lichthupe||b.fernzug>.25?1:0;L.stand=s.licht?1:0;L.rueck=s.licht?1:0;L.nebel=an&&s.nebel&&s.licht===2?1:0;L.brems=A.bremse>.02?1:0;L.rueckfahr=an&&z.gang===-1?1:0;
  L.blink_l=b.blinkAn&&(s.warn||s.blinker<0)?1:0;L.blink_r=b.blinkAn&&(s.warn||s.blinker>0)?1:0;

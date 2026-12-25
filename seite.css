@@ -9,7 +9,7 @@ body::before{content:"";position:fixed;inset:0;height:100vh;height:100lvh;z-inde
 .nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sprung{position:fixed;left:16px;top:-60px;z-index:9;padding:12px 18px;border-radius:9px;background:var(--on);color:var(--onink)}.sprung:focus{top:12px}
 #mass{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
-canvas#view{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px;opacity:0;-webkit-user-select:none;user-select:none}
+canvas#view{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:0;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px;opacity:0;-webkit-user-select:none;user-select:none}
 body.da canvas#view{opacity:var(--bild,1)}
 /* Nahansichten laufen vor dem Text ins Dunkle aus */
 body:not(.tief)[data-ab=systeme] canvas#view{-webkit-mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22));mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22))}
@@ -111,7 +111,7 @@ body:not(.da) .weiter{visibility:hidden}
 @media(hover:hover){#wege a:hover{color:var(--ink)}}
 
 /* Vollbildbereich (Cockpit, Technik): eigene Leiste, die Seite dahinter ist gesperrt */
-html.fest{overflow:hidden}
+html.fest{overflow:hidden;scrollbar-gutter:auto}
 body.tief main,body.tief #kopf,body.tief #wege{visibility:hidden}
 #zurueck{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));z-index:7;display:flex;align-items:center;gap:11px;background:var(--plane);backdrop-filter:blur(14px)}
 body:not(.tief) :is(#dock,#karte,#fa-stand,#fa-pultquer,#fa-sicht,#fa-hilfe,#fa-tipp){display:none!important}
