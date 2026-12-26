@@ -7,8 +7,9 @@ export function spiegelbilder(kern,liste,bord){
  for(const e of liste){const innen=/^innenspiegel/.test(e.id),aussen=e.id==='spiegelglas';if(!innen&&!aussen)continue;const netze=e.netze.filter(m=>/mirror/.test(m.userData.mat.name));if(!netze.length)continue;
   const box=new THREE.Box3();for(const m of netze){m.geometry.computeBoundingBox();const h=m.matrixWorld.clone().premultiply(e.node.matrixWorld.clone().invert());box.union(m.geometry.boundingBox.clone().applyMatrix4(h));}
   const B=innen?512:256,H=innen?144:192,tex=flaeche(B,H);
-  const mat=new THREE.ShaderMaterial({uniforms:{bild:{value:tex},pm:{value:new THREE.Matrix4()},hell:{value:0}},vertexShader:'uniform mat4 pm;varying vec4 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=pm*w;gl_Position=projectionMatrix*viewMatrix*w;}',
-   fragmentShader:'uniform sampler2D bild;uniform float hell;varying vec4 p;void main(){vec2 u=p.xy/p.w*.5+.5;vec3 c=texture2D(bild,clamp(u,.004,.996)).rgb;gl_FragColor=vec4(mix(vec3(.05,.052,.056),c*vec3(.90,.93,.96)+vec3(.012,.014,.016),hell),1.);}',toneMapped:false});
+  // blend: Der Blick streift außen flach über den Lack, der dann das helle Studiolicht spiegelt; gedämpft bleibt die Wagenfarbe erkennbar
+  const mat=new THREE.ShaderMaterial({uniforms:{bild:{value:tex},pm:{value:new THREE.Matrix4()},hell:{value:0},blend:{value:innen?0:1.7}},vertexShader:'uniform mat4 pm;varying vec4 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=pm*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:'uniform sampler2D bild;uniform float hell,blend;varying vec4 p;void main(){vec2 u=p.xy/p.w*.5+.5;vec3 c=texture2D(bild,clamp(u,.004,.996)).rgb;c/=1.+blend*dot(c,vec3(.3,.59,.11));gl_FragColor=vec4(mix(vec3(.05,.052,.056),c*vec3(.90,.93,.96)+vec3(.012,.014,.016),hell),1.);}',toneMapped:false});
   L.push({e,innen,q:e.lr,netze,box,B,H,voll:[B,H],tex,mat,auge:V().set(1e9,0,0),k:'',ort:V()});}
  let an=false,ruhe=0,version=-1;const letzt=V();
  function richte(l){                                                   // Spiegelebene: in Mittelstellung sieht der Fahrer gerade nach hinten, die Verstellung dreht sie
