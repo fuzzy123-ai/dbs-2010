@@ -5,6 +5,7 @@ import {$,app,calm} from './app.js';
 import {FACTS,fest} from './parts.js';
 import {werte,zeit,wegKraft,KRAFT} from './technik-stoff.js';
 import {Satz,lade} from './technik-satz.js';
+import {dringlich} from './fluss.js';
 import {Haupt} from './technik-haupt.js';
 import {Kennbild,Schilder} from './technik-schilder.js';
 import {stationen} from './technik-stationen.js';
@@ -164,7 +165,7 @@ function technik(kern,daten){
   if(st.spaeter)brauche(st.spaeter,nr).then(async ok=>{if(ok){for(const n of st.spaeter)await vorbereiten(n);if(nr===lauf&&aktiv)stileNeu();}});
  }
  const vorbereitet=new Set();
- async function vorbereiten(n){if(vorbereitet.has(n))return;vorbereitet.add(n);const s=T.satz[n];s.stile(t=>'normal');s.lege(true);const j=s.schnitt;s.front(true);await s.bereit();s.front(false);await s.bereit();s.stile(()=>null);s.front(j);}
+ async function vorbereiten(n){if(vorbereitet.has(n))return;vorbereitet.add(n);if(aktiv)await dringlich(()=>T.satz[n].bereit(true));else await T.satz[n].bereit();}
  function setzeSchilder(L){schilder.liste=L||[];schilder.weg();ruhe=0;}
  // ---------- Systeme
  function systemKnoten(id){return T.merke('kn'+id,()=>{const s=sysBau.get(id),d=SYS[id],t=sysText.get(id),weg=t.weg.map((w,i)=>({n:w.teil,was:fest(w.was),k:d.weg[i]||[]}));if(d.mehr)weg.push({...d.mehr,k:d.mehr.k});
@@ -253,7 +254,9 @@ function technik(kern,daten){
  kern.haken.takt.push(takt);kern.haken.apply.push(()=>{if(aktiv)haupt.anwenden();});kern.haken.layout.push(()=>{if(aktiv)haupt.lege();});
  new ResizeObserver(()=>{if(aktiv&&!karte.hidden)kern.settle();}).observe(karte);schmal.addEventListener('change',()=>karte.classList.toggle('knapp',knapp&&schmal.matches&&!lektion));
  T.api={waehleStation,schalteSystem,starteLektion,fahre,schilder,haupt,kenn};
- window.dbs.technik=T;const bereich={T,karte,offen:1,
+ // Vorrat für den Abschnitt Systeme: Modelle holen und zeichenfertig machen, bevor jemand dort ankommt
+ const vorrat=async()=>{const L=['systeme','kraft'];await Promise.all(L.map(paket));for(const n of L)await vorbereiten(n);const ghost=new Set(Object.values(SYS).flatMap(s=>s.ghost||[]));await haupt.bereit(kern.parts.filter(p=>haupt.istHaut(p)||ghost.has(p.name)).map(p=>[p,'geist',false]),true);};
+ window.dbs.technik=T;const bereich={T,karte,offen:1,vorrat,
   an(zl){aktiv=true;if(zl?.system)schalteSystem(zl.system,true);else if(zl?.lektion)starteLektion(zl.lektion,zl.schritt||0);else waehleStation(zl?.station&&S[zl.station]?zl.station:T.station?.id||'motor',{von:zl?.station?0:undefined});},
   aus(){aktiv=false;lauf++;lektion=null;wahl=null;phase='';stilSchl='';for(const n in T.satz)T.satz[n].stile(()=>null);schilder.aus();schilder.box.classList.remove('zahlen','da');haupt.loesen();if(kern.funktion?.gruppen.has('rad_hinten'))for(const s of['links','rechts'])kern.stelle('rad_hinten',0,s);karte.hidden=true;karte.replaceChildren();karte.className='karte';texte=[];halt=null;T.blickJetzt=null;},
   zeigt:p=>haupt.stil.get(p)?'normal':'aus',tipp,passt,

@@ -1,15 +1,14 @@
 // Lädt ein Lernteil (GLB) mit Fortschritt und zeichnet es sparsam: gleiche Teile werden zusammengefasst (InstancedMesh),
 // der Knotenbaum selbst hängt nicht in der Szene. Jedes Netz hat einen Stil ('normal','geist','hell','kraft','hitze','sys:…') oder ist aus (null).
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {zerlege,luft,waerme,dringend} from './fluss.js';
 import {stoff,tiefe,glas,gasstoff,werte} from './technik-stoff.js';
 export async function lade(url,laenge,melde){
- await MeshoptDecoder.ready;const stop=new AbortController();let uhr;const lebt=()=>{clearTimeout(uhr);uhr=setTimeout(()=>stop.abort(),25000);};
+ const stop=new AbortController();let uhr;const lebt=()=>{clearTimeout(uhr);uhr=setTimeout(()=>stop.abort(),25000);};
  try{lebt();const r=await fetch(url,{signal:stop.signal});if(!r.ok)throw new Error(url+' '+r.status);const alles=+r.headers.get('content-length')||laenge||5e6,rd=r.body.getReader(),teile=[];let da=0;
   for(;;){lebt();const{done,value}=await rd.read();if(done)break;teile.push(value);da+=value.length;melde?.(Math.min(.97,da/alles));}
   const b=new Uint8Array(da);let o=0;for(const t of teile){b.set(t,o);o+=t.length;}
-  const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return await l.parseAsync(b.buffer,'');}
+  clearTimeout(uhr);return await zerlege(b.buffer);}
  finally{clearTimeout(uhr);}
 }
 const geistGlas=glas(0xa9b3bf,.8);
@@ -34,7 +33,7 @@ export class Satz{
  bildFuer(e,stil){
   let b=e.bilder.get(stil);if(b)return b;const n=e.teile.length;
   const mach=(mat,ord)=>{let o;if(e.form){o=new THREE.Mesh(e.geo,mat);o.matrixAutoUpdate=false;o.morphTargetInfluences=e.teile[0].mesh.morphTargetInfluences;o.morphTargetDictionary=e.teile[0].mesh.morphTargetDictionary;}
-   else{o=new THREE.InstancedMesh(e.geo,mat,n);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
+   else{o=new THREE.InstancedMesh(e.geo,mat,n);o.matrixAutoUpdate=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
    o.frustumCulled=false;o.renderOrder=ord;o.userData.eimer=e;o.matrixWorldAutoUpdate=e.form;this.bild.add(o);return o;};
   b={liste:[],stil};if(stil==='geist'){b.o=mach(tiefe,10);b.o2=mach(geistGlas,11);if(!e.form){b.o2.instanceMatrix=b.o.instanceMatrix;}}
   else b.o=mach(this.stoffFuer(e,stil,this.schnitt),e.gas?4:0);
@@ -59,7 +58,9 @@ export class Satz{
  }
  /** Teil zu einem gezeichneten Objekt und seiner Nummer (siehe Kennbild) */
  static von(o,i){const u=o.userData;return u.b?u.b.liste[u.eimer.form?0:i]||null:null;}
- /** Programme vorab übersetzen, damit der Wechsel nicht ruckt */
- async bereit(){const v=this.bild.visible;this.bild.visible=true;try{await this.kern.renderer.compileAsync(this.bild,this.kern.camera,this.kern.scene);}catch(e){console.warn(e);}this.bild.visible=v;}
+ /** Netze anlegen und zeichenfertig machen, ohne und mit Schnittfront, damit der Wechsel nicht ruckt. Wartet schon jemand auf das Bild, kommt die Schnittfront hinterher. knapp: nur die Programme abwarten, der Rest folgt nebenher */
+ async bereit(knapp){const L=[[],[]];for(const e of this.eimer.values()){await luft();const b=this.bildFuer(e,'normal');if(!b.liste.length)b.o.visible=false;for(const an of[0,1])L[an].push([b.o,this.stoffFuer(e,'normal',!!an)]);}
+  if(knapp){await waerme(this.kern,L[0],false,true);waerme(this.kern,[...L[0],...L[1]],true);return;}
+  await waerme(this.kern,L[0]);const rest=waerme(this.kern,L[1],dringend());if(!dringend())await rest;}
 }
 function sichtbar(m){for(let p=m;p;p=p.parent)if(!p.visible)return false;return true;}

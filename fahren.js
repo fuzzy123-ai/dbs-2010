@@ -16,6 +16,7 @@ import {pult} from './fahren/pult.js';
 import {hand} from './fahren/hand.js';
 import {riementrieb} from './riemen.js';
 import {bildtempo} from './antrieb-kern.js';
+import {sachte,waerme} from './fluss.js';
 const nb='\u00a0';
 const stil=()=>new Promise(k=>{if($('fa-stil'))return k();const l=document.createElement('link');l.id='fa-stil';l.rel='stylesheet';l.href='fahren/fahren.css';l.onload=l.onerror=k;document.head.append(l);});
 export async function start(kern){
@@ -64,6 +65,9 @@ export async function start(kern){
  // Eingeschlagene Räder kommen aus dem Radhaus ins Licht: die eingebackene Verschattung lässt mit dem Lenkwinkel nach
  const licht_={value:0},radstoff=new Map();for(const p of parts)if(/^(Reifen vorn|Felge vorn|Bremsscheibe vorn|Bremssattel vorn)$/.test(p.name))for(const m of p.meshes){const a=m.userData.mat;if(!radstoff.has(a)){const q=kern.hook(a.clone(),a.userData.kind),o=q.onBeforeCompile;q.userData={...a.userData};q.onBeforeCompile=s=>{o(s);s.uniforms.uOpen=licht_;};radstoff.set(a,q);}}
  const raeder=an=>{for(const p of parts)for(const m of p.meshes)if(/vorn$/.test(p.name))for(const[a,q]of radstoff)if(m.userData.mat===(an?a:q)){if(m.material===m.userData.mat)m.material=an?q:a;m.userData.mat=an?q:a;break;}};
+ // Umbauten (umbau.js): neue Farben in die abgeleiteten Fassungen übernehmen, neue Netze anfassbar machen, neue Leuchten anmelden
+ haken.stoff?.push(b=>{const q=radstoff.get(b),h=hellCache.get(b);if(q)kern.gleiche(q,b);for(const k in h)kern.gleiche(h[k],b);});
+ haken.umbau?.push(L=>{licht.dazu(L);for(const{p,netze}of L){const i=liste.findIndex(e=>e.gross&&e.bedienbar&&e.netze.some(m=>m.userData.part===p));for(const m of netze)G.dazu(m,i+1);}});
  let innen=false,aktiv=false,roent=null,langsam=true,sicht='';
  const NURBILD=new Set();for(const p of parts)if(/^(Felge vorn|Reifen vorn|Bremsscheibe vorn|Bremssattel vorn|Frontschürze|Frontsplitter|Radhausschalen|Radaufhängung vorn|Kühlergrill|Lufteinlass-Gitter|Scheinwerfer|Seitenschweller|Seitenkieme mit Zierstab)$/.test(p.name))NURBILD.add(p);
  const COCKPIT=/^(Dach|Motorhaube|Kotflügel vorn|Tür|Außenspiegel|Fensterzierleiste|Frontscheibe|Heckscheibe|Seitenscheiben|Scheibenwischer|Windlauf und Wischer|Rohkarosserie|Seitenwand hinten|Heckdeckel)$/,HAUBE=/^(Motorraumverkleidung|Behälter und Leitungen|V12-Motor|Ansauganlage|Domstrebe|Abgaskrümmer)$/,KOFFER=/^(Kofferraumwanne)$/;
@@ -113,6 +117,7 @@ export async function start(kern){
   const regt=vz!==A.z.v||vm!==A.z.oM&&!innen||alt!==A.lenk;ruhig=regt||neu?6:Math.max(0,ruhig-1);return neu||ruhig>0;
  });
  haken.apply.push(()=>{if(aktiv)ebenen();});haken.bild.push(()=>{if(aktiv)bild.male();});
+ sachte(()=>waerme(kern,[...display.L.flatMap(l=>l.netze.map(m=>[m,m.userData.neu])),...licht.L.flatMap(l=>l.netze.map(n=>[n.m,n.q]))],true));      // Anzeigen und Leuchten vorab zeichenfertig
  window.dbs.fahren={A,bord,liste,sichten,licht,luft,display,bild,spiegel,gehe,G,Ha,zeige,get innen(){return innen;},get sicht(){return sicht;},get gezeigt(){return gezeigt;}};
  return{
   get offen(){return innen||sicht==='cockpit'?.42:sicht==='roentgen'&&roent?.75:Math.max(bord.ist.haube,bord.ist.heck,bord.ist.tuer_l,bord.ist.tuer_r)*.35;},

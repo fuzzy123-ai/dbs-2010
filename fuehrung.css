@@ -1,0 +1,56 @@
+/* Rundfahrt (fuehrung.js): Play-Knopf auf der Startseite und die Leiste während der Fahrt. Farben und Knopfformen aus seite.css */
+.beginn{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:28px;transition:opacity .3s}
+.beginn .weiter{position:static;margin:0}
+#rundfahrt{gap:11px;padding:0 22px 0 19px}
+#rundfahrt{transition:opacity .3s}body:not(.fuehrung-kann) #rundfahrt{visibility:hidden;opacity:0}
+body:not(.da) .beginn{visibility:hidden}
+body.fuehrung-da .beginn{visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+@media(min-width:761px) and (min-height:481px){#start p{max-width:calc(100% - 350px)}}
+@media(min-width:761px) and (max-width:1060px) and (min-height:481px){.beginn{flex-direction:column;align-items:flex-end;gap:8px}#start p{max-width:calc(100% - 240px)}}
+
+/* Leiste: am Rechner oben rechts in der Kopfzeile, Unterkante bei 59 px (seite.js hält darunter frei) */
+#fuehrung{position:fixed;z-index:6;top:max(13px,env(safe-area-inset-top));right:var(--rand);display:flex;align-items:center;height:46px;padding:0 1px;border-radius:11px;background:var(--plane);backdrop-filter:blur(14px);transition:opacity .4s}
+body:not(.fuehrung-da) #fuehrung,body.tief #fuehrung{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#fuehrung button{display:grid;place-items:center;flex:none;min-height:44px;width:44px;padding:0;border-color:#0000;border-radius:10px}
+#fuehrung .fg-pause{display:flex;align-items:center;justify-content:center;gap:9px;width:104px;font-size:15.5px}
+#fuehrung .fg-pause.haupt{background:var(--on);border-color:var(--on);color:var(--onink)}
+#fuehrung button:focus-visible{outline-offset:1px}
+/* Nach dem Beenden bekommt der ganze Abschnitt den Fokus, damit die Tabtaste dort weitermacht: ohne Rahmen, er liefe als Strich quer durchs Bild */
+main>section[tabindex="-1"]:focus{outline:none}
+@media(hover:hover){#fuehrung button:not(:disabled):not(.haupt):hover{background:#ffffff1a}}
+.fg-name{width:82px;margin-left:16px;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-weg{display:flex;gap:4px;width:clamp(120px,14vw,190px);margin:0 10px 0 8px}
+.fg-weg i{flex:1;height:3px;border-radius:2px;background:linear-gradient(#ffffffa6,#ffffffa6) 0/calc(var(--f,0)*100%) 100% no-repeat #ffffff30}
+.fg-weg i.hier{background-image:linear-gradient(var(--mark),var(--mark))}
+
+/* Was die Führung gerade bedient */
+.fg-zeigt{border-color:#ffffffd9!important;transition:background .2s,border-color .2s,transform .12s}
+button.fg-zeigt:not(.haupt),select.fg-zeigt{background-color:#ffffff26}
+.fg-druck{transform:scale(.96)}
+.bf-gaenge button.fg-zeigt{background-color:#ffffff33;border-color:#0000!important}
+/* Systeme: der lange Text bleibt während der Rundfahrt weg, die Lesezeit gilt dem Satz darüber. Er kommt erst mit eigener Wahl zurück, nicht schon beim Anhalten: sonst verschiebt sich die Taste unter dem Finger */
+body.fuehrung-kurz #sys-info .klein{display:none}
+
+/* Handy hoch: in der Kopfzeile, an der Stelle des Namens. Der Abschnitt steht rechts im Menüknopf */
+@media(max-width:760px) and (min-height:481px){
+ .beginn{position:static;margin-top:18px;flex-wrap:wrap;gap:6px 24px}
+ body.fuehrung-da #kopf .name{visibility:hidden}
+ #fuehrung{top:max(8px,env(safe-area-inset-top));left:calc(var(--rand) - 8px);right:auto;height:44px;padding:0;background:none;backdrop-filter:none}
+ #fuehrung button{width:42px}#fuehrung .fg-pause{width:92px;gap:8px;font-size:15px}#fuehrung .fg-pause:not(.haupt){width:92px}
+ .fg-name{display:none}
+ .fg-weg{position:fixed;left:var(--rand);right:var(--rand);top:calc(max(8px,env(safe-area-inset-top)) + 49px);width:auto;margin:0}.fg-weg i{height:2px}
+}
+@media(max-width:384px) and (min-height:481px){#fuehrung .fg-pause,#fuehrung .fg-pause:not(.haupt){width:44px}.fg-pause span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Handy quer: am rechten Rand, wo sonst der Wegweiser steht */
+@media(max-height:480px){
+ .beginn{right:36px;flex-direction:column;align-items:flex-end;gap:2px;bottom:-4px}#start p{max-width:calc(100% - 140px)}
+ body.fuehrung-da #wege{visibility:hidden}
+ #wege a{width:32px}#wege span{position:absolute;right:20px;pointer-events:none}      /* die unsichtbaren Namen lägen sonst über dem Play-Knopf */
+ #fuehrung{top:50%;right:max(1px,env(safe-area-inset-right));transform:translateY(-50%);flex-direction:column;width:46px;height:auto;padding:1px 0 10px;backdrop-filter:none}
+ #fuehrung button:focus-visible{outline-offset:-3px} #fuehrung button,#fuehrung .fg-pause{width:44px}
+ body.fuehrung-da.bf-quer:not(.tief)>.bf{padding-right:50px}      /* Pedale und Schaltung rücken neben die Leiste */
+ .fg-pause span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .fg-name{display:none}
+ .fg-weg{order:9;flex-direction:column;width:3px;height:120px;margin:8px 0 0}.fg-weg i{width:3px;background-size:100% calc(var(--f,0)*100%)}
+}
+@media(max-height:480px) and (max-width:800px){#start p{max-width:calc(100% - 256px)}}

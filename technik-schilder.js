@@ -1,6 +1,7 @@
 // Kennbild: ein kleines, unsichtbares Bild, in dem jedes Teil seine Nummer und Tiefe trägt. Damit ist bekannt, welche Teile wirklich zu sehen sind
 // (Beschriftung ohne Raten) und was angetippt wurde, ohne Strahlen durch Millionen Dreiecke zu schicken.
 import * as THREE from 'three';
+import {luft} from './fluss.js';
 const mat=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,blending:THREE.NoBlending,uniforms:{basis:{value:0},weit:{value:20}},
  vertexShader:`flat out int nr;out float z;uniform float basis;
 #include <morphtarget_pars_vertex>
@@ -16,6 +17,9 @@ p=modelViewMatrix*p;z=-p.z;gl_Position=projectionMatrix*p;}`,
  fragmentShader:`flat in int nr;in float z;uniform float weit;out vec4 o;void main(){float t=clamp(z/weit,0.,.99999)*65536.;o=vec4(float(nr&255),float(nr>>8),floor(t/256.),floor(mod(t,256.)))/255.;}`});
 export class Kennbild{
  constructor(kern){this.kern=kern;this.cam=new THREE.PerspectiveCamera();this.gross=new THREE.WebGLRenderTarget(4,4,{magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter});this.klein=new THREE.WebGLRenderTarget(9,9,{magFilter:THREE.NearestFilter,minFilter:THREE.NearestFilter});this.pix9=new Uint8Array(9*9*4);this.eintrag=[];}
+ /** beide Programme vorab übersetzen, sonst stockt es bei der ersten Beschriftung */
+ async vorab(){const r=this.kern.renderer,s=new THREE.Scene(),g=new THREE.BufferGeometry();for(const n of['position','normal'])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(9),3));s.add(new THREE.Mesh(g,mat),new THREE.InstancedMesh(g,mat,1));
+  const mit=f=>{const alt=r.getRenderTarget();r.setRenderTarget(this.klein);try{return f();}finally{r.setRenderTarget(alt);}};await mit(()=>r.compileAsync(s,this.cam));for(const o of[...s.children]){await luft();s.clear();s.add(o);o.frustumCulled=false;mit(()=>r.render(s,this.cam));}g.dispose();}
  /** zeichnet alle Objekte der Ebene 1; fang = [x,y] in CSS-Pixeln: nur die 9 Punkte darum */
  male(ziel,fang){const{renderer:r,scene:s,camera:c}=this.kern,k=this.cam;k.copy(c,false);k.layers.set(1);const v=c.view,w=v.fullWidth,h=v.fullHeight;
   if(fang)k.setViewOffset(w,h,v.offsetX+fang[0]-4.5,v.offsetY+fang[1]-4.5,9,9);k.updateMatrixWorld();

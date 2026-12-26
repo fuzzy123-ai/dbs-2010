@@ -1,31 +1,20 @@
 // Kraftweg, Bildteil: eigene, zusammengefasste Netze der Teile im Kraftfluss (die Vorlagen bleiben unberührt), Glasauto, Straße und der Stoff,
 // der Teile nach Drehmoment tönt und Lichtpulse hindurchlaufen lässt. Ein Programm für alle Teile, je Zone nur andere Werte.
 import * as THREE from 'three';
+import {verschmelzeRoh,vereinfacheRoh} from './fluss-netz.js';
+import {roh,netz} from './fluss.js';
 const NAME=o=>o.userData?.name||'';
-/** Zahlenfeld eines Attributs ohne Umweg über getX: [Feld, Schrittweite, Versatz, Faktor] */
-function roh(a){const q=a.isInterleavedBufferAttribute?a.data:a,f=q.array,k=a.normalized?{Int8Array:1/127,Uint8Array:1/255,Int16Array:1/32767,Uint16Array:1/65535}[f.constructor.name]||1:1;return[f,a.isInterleavedBufferAttribute?q.stride:a.itemSize,a.isInterleavedBufferAttribute?a.offset:0,k];}
+/** Auftrag für fluss-netz.js. eigen=true: nur die benutzten Stücke, kopiert, damit sie in den Worker übergehen können */
+function auftrag(teile,glatt,eigen){
+ return teile.map(({mesh,matrix,still})=>{const g=mesh.geometry,c=g.attributes.position.count,x=g.index?.array||null,f=n=>{const a=g.attributes[n];if(!a)return null;const r=roh(a);if(eigen){r[0]=r[0].slice(r[2],r[2]+(c-1)*r[1]+a.itemSize);r[2]=0;}return r;};
+  return{c,p:f('position'),n:f('normal'),ao:glatt?null:f('_ao'),m:matrix.elements.slice(),q:new THREE.Matrix3().getNormalMatrix(matrix).elements,spiegel:matrix.determinant()<0,w:glatt?null:stoffwerte(mesh),still:!!still,x:eigen&&x?x.slice():x};});}
+function fuelle(g,{P,N,F,S,I,K}){const A=(n,f,k,norm)=>g.setAttribute(n,new THREE.BufferAttribute(f,k,norm));A('position',P,3);A('normal',N,4,true);if(F){A('kFarbe',F,4,true);A('kArt',S,4,true);}g.setIndex(new THREE.BufferAttribute(I,1));if(K)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(K[0],K[1],K[2]),K[3]);return g;}
 /** Fasst Netze zu einer Geometrie zusammen: Farbe, Rauheit, Metall und Verdeckung stehen je Eckpunkt. teile [{mesh,matrix,still}], still = trägt kein Drehmoment und bleibt dunkel, glatt = nur Form */
-export function verschmelze(teile,glatt=false){
- let nv=0,ni=0;for(const{mesh:{geometry:g}}of teile){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
- const P=new Float32Array(nv*3),N=new Int8Array(nv*4),F=glatt?null:new Uint8Array(nv*4),S=glatt?null:new Uint8Array(nv*4),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),nm=new THREE.Matrix3();let a=0,b=0;
- for(const{mesh,matrix,still}of teile){const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,w=stoffwerte(mesh),spiegel=matrix.determinant()<0,m=matrix.elements,q=nm.getNormalMatrix(matrix).elements,c=p.count;
-  const[pa,ps,po,pk]=roh(p),[na,ns,no,nk]=roh(n);
-  for(let i=0,j=a*3,k=a*4;i<c;i++,j+=3,k+=4){const u=i*ps+po,x=pa[u]*pk,y=pa[u+1]*pk,z=pa[u+2]*pk;P[j]=m[0]*x+m[4]*y+m[8]*z+m[12];P[j+1]=m[1]*x+m[5]*y+m[9]*z+m[13];P[j+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
-   const v=i*ns+no,d=na[v]*nk,e=na[v+1]*nk,f=na[v+2]*nk,X=q[0]*d+q[3]*e+q[6]*f,Y=q[1]*d+q[4]*e+q[7]*f,Z=q[2]*d+q[5]*e+q[8]*f,l=127/(Math.sqrt(X*X+Y*Y+Z*Z)||1);N[k]=X*l;N[k+1]=Y*l;N[k+2]=Z*l;}
-  if(F){const ao=g.attributes._ao,[aa,as,av,ak]=ao?roh(ao):[];for(let i=0,k=a*4;i<c;i++,k+=4){F[k]=w[0];F[k+1]=w[1];F[k+2]=w[2];F[k+3]=ao?aa[i*as+av]*ak*255:255;S[k]=w[3];S[k+1]=w[4];S[k+2]=still?0:255;}}
-  const x=g.index?.array,o=x?x.length:c;for(let i=0;i<o;i+=3){I[b++]=a+(x?x[i]:i);const y=a+(x?x[i+1]:i+1),z=a+(x?x[i+2]:i+2);I[b++]=spiegel?z:y;I[b++]=spiegel?y:z;}a+=c;}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,4,true));if(F){g.setAttribute('kFarbe',new THREE.BufferAttribute(F,4,true));g.setAttribute('kArt',new THREE.BufferAttribute(S,4,true));}g.setIndex(new THREE.BufferAttribute(I,1));return g;
-}
-/** Gröberes Netz für Glas: Eckpunkte im selben Rasterfeld (Meter) mit ähnlicher Normale werden einer. Spart zwei Drittel der Dreiecke, die Umrisse bleiben. */
-export function vereinfache(g,raster){
- const P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index.array,n=P.length/3,K=new Map(),ziel=new Uint32Array(n),p=[],q=[],c=[];
- for(let i=0;i<n;i++){const a=i*3,b=i*4,x=N[b],y=N[b+1],z=N[b+2],X=Math.abs(x),Y=Math.abs(y),Z=Math.abs(z),r=X>Y&&X>Z?(x>0?0:1):Y>Z?(y>0?2:3):(z>0?4:5);
-  const k=((Math.round(P[a]/raster)+4096)*8192+Math.round(P[a+1]/raster)+4096)*8192*8+(Math.round(P[a+2]/raster)+4096)*8+r;let j=K.get(k);if(j===undefined){j=c.length;K.set(k,j);c.push(0);p.push(0,0,0);q.push(0,0,0);}
-  ziel[i]=j;c[j]++;const e=j*3;p[e]+=P[a];p[e+1]+=P[a+1];p[e+2]+=P[a+2];q[e]+=x;q[e+1]+=y;q[e+2]+=z;}
- const Q=new Float32Array(p.length),M=new Int8Array(c.length*4),J=[];for(let j=0;j<c.length;j++){const e=j*3,l=127/(Math.hypot(q[e],q[e+1],q[e+2])||1);for(let k=0;k<3;k++){Q[e+k]=p[e+k]/c[j];M[j*4+k]=q[e+k]*l;}}
- for(let i=0;i<I.length;i+=3){const a=ziel[I[i]],b=ziel[I[i+1]],d=ziel[I[i+2]];if(a!==b&&b!==d&&a!==d)J.push(a,b,d);}
- const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.BufferAttribute(Q,3));h.setAttribute('normal',new THREE.BufferAttribute(M,4,true));h.setIndex(new THREE.BufferAttribute(c.length>65535?new Uint32Array(J):new Uint16Array(J),1));g.dispose();return h;
-}
+export const verschmelze=(teile,glatt=false)=>fuelle(new THREE.BufferGeometry(),verschmelzeRoh(auftrag(teile,glatt),glatt));
+/** Dasselbe im Worker: die Geometrie kommt sofort und leer zurück und ist gefüllt, wenn fertig() erfüllt ist. raster (Meter) >0 vergröbert, das reicht für Glas */
+const laufend=new Set();
+export function verschmelzeDann(teile,glatt=false,raster=0){const g=new THREE.BufferGeometry(),p=netz({T:auftrag(teile,glatt,true),glatt,raster}).then(r=>fuelle(g,r));laufend.add(p);p.finally(()=>laufend.delete(p)).catch(()=>{});return g;}
+export const fertig=()=>Promise.all(laufend);
 const ANDERS={schnitt:[.17,.175,.18,.5,.6],carbon2:[.050,.054,.060,.34,.55],tyre:[.030,.030,.032,.78,0]};      // Schnittflächen hier neutral: Rot ist die Kraft
 function stoffwerte(mesh){const m=(mesh.userData.mat||mesh.material),n=m.name,x=ANDERS[n],c=x||[m.color.r,m.color.g,m.color.b,m.roughness??.5,m.metalness??0];return[255*Math.sqrt(Math.min(1,c[0])),255*Math.sqrt(Math.min(1,c[1])),255*Math.sqrt(Math.min(1,c[2])),255*c[3],255*c[4]];}
 /** Netze unter einem Knoten mit ihrer Lage relativ zu ihm; weiter() entscheidet, ob ein benannter Kindknoten dazugehört */

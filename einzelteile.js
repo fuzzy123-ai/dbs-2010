@@ -13,19 +13,23 @@ export function einzelteile(kern,{flaeche,oeffne}){
  const masse=p=>{const g=p.box.getSize(new THREE.Vector3()),r=x=>{const m=x*1000;return m<60?Math.round(m):Math.round(m/5)*5;};return[g.x,g.z,g.y].map(r).join(nb+'×'+nb)+nb+'mm';};
  function zeigeInfo(){
   info.replaceChildren();if(!name){el('p',`${namen.length} Bauteile. Ein Teil im Bild antippen oder aus der Liste wählen.`,info);return;}
-  const L=gruppen.get(name);el('h3',name,info);el('p',FACTS[name]||'',info);const d=el('dl',null,info),z=(a,b)=>{el('dt',a,d);el('dd',b,d);};
-  z('Baugruppe',GROUPS[L[0].g]);z('Maße',masse(teil||L[0]));if(L.length>1)z('Anzahl',L.length===2&&L.some(p=>p.side)?'2, links und rechts':String(L.length));
+  // umgebaut: Name und Text des Umbauteils
+  const L=gruppen.get(name),um=kern.umbau?.info(teil||L[0]);el('h3',um?.ganz?um.name:name,info);el('p',um?.ganz?um.text:FACTS[name]||'',info);const d=el('dl',null,info),z=(a,b)=>{el('dt',a,d);el('dd',b,d);};
+  if(um?.ganz)z('Ersetzt',name);else if(um)z('Umbau',um.name);if(um)z('Satz',um.satz);z('Baugruppe',GROUPS[L[0].g]);z('Maße',masse(teil||L[0]));if(L.length>1)z('Anzahl',L.length===2&&L.some(p=>p.side)?'2, links und rechts':String(L.length));
   const r=el('div',null,info);r.className='leiste';const zu=el('button','Zurücklegen',r);zu.onclick=()=>{waehle('');liste.focus({preventScroll:true});};
   const o=OEFFNEN[name];if(o==='motor'||o==='getriebe'){const b=el('button','Geöffnet ansehen',r);b.onclick=()=>oeffne(o);}
  }
  // Ein Teil kommt mit seiner Außenseite nach vorn: Heckteile schräg von hinten, rechte Teile schräg von rechts
  function schoensteSeite(p){const re=p.side==='rechts',hinten=p.mitte.x>3.9,will=hinten?(re?128:52):re?214:null;if(will==null)return[0,0];const l=P.copy(camera.position).sub(controls.target),d=(Math.atan2(l.x,l.z)/R-will)%360;return[(d>180?d-360:d<-180?d+360:d)*R,0];}
  function waehle(n,genau=null){
-  if(n===name&&(!genau||genau===teil))return;if(teil&&teil!==genau){vor=teil;entlassen(vor);}name=n;liste.value=n;
-  if(!n){ziel=0;}else{const L=gruppen.get(n);teil=genau||L.find(p=>p.side==='links')||L[0];k=0;ziel=1;dreh=schoensteSeite(teil);soll=dreh.slice();for(const m of teil.meshes)m.userData.vorn=true;}
+  if(n&&!da(n))return;if(n===name&&(!genau||genau===teil))return;if(teil&&teil!==genau){vor=teil;entlassen(vor);}name=n;liste.value=n;
+  if(!n){ziel=0;}else{const L=gruppen.get(n);teil=genau||L.find(p=>p.side==='links'&&p.meshes.length)||L.find(p=>p.meshes.length)||L[0];k=0;ziel=1;dreh=schoensteSeite(teil);soll=dreh.slice();for(const m of teil.meshes)m.userData.vorn=true;}
   zeigeInfo();layout();}
  function entlassen(p){for(const m of p.meshes){m.userData.vorn=false;m.renderOrder=m.userData.order||0;}p.node.quaternion.identity();}
- const schritt=d=>{const i=namen.indexOf(name);waehle(namen[i<0?(d>0?0:namen.length-1):(i+d+namen.length)%namen.length]);};
+ // Ein Umbau kann Teile ganz ersetzen (Leuchten, Spiegel): was nicht am Auto ist, steht nicht zur Wahl
+ const da=n=>gruppen.get(n)?.some(p=>p.meshes.length);
+ const schritt=d=>{let i=namen.indexOf(name);if(i<0)i=d>0?-1:namen.length;for(let q=0;q<namen.length;q++){i=(i+d+namen.length)%namen.length;if(da(namen[i])){waehle(namen[i]);return;}}};
+ kern.umbau?.hoer(()=>{for(const o of liste.querySelectorAll('option'))if(o.value)o.hidden=o.disabled=!da(o.value);if(name&&teil){for(const m of teil.meshes)m.userData.vorn=true;zeigeInfo();}});
  liste.onchange=()=>waehle(liste.value);$('teil-vor').onclick=()=>schritt(-1);$('teil-nach').onclick=()=>schritt(1);
  const Q=new THREE.Quaternion(),Q1=new THREE.Quaternion(),P=new THREE.Vector3(),F=new THREE.Vector3(),X=new THREE.Vector3(),Y=new THREE.Vector3(),C=new THREE.Vector3(),Z=new THREE.Vector3();
  function lege(){                                       // nach kern.layout(): Teil auf dem Weg nach vorn, Schleier dahinter

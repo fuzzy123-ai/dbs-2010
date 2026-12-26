@@ -1,5 +1,5 @@
 // Kamerafahrt der Seite: Aufnahmen an festen Stellen des Scrollwegs, dazwischen eine ruhige Kurve ohne Überschwingen. Gleiche Scrollposition ergibt immer dieselbe Kamera.
-import {THREE,pose,camera,controls,mitte,versatz} from './viewer.js';
+import {THREE,pose,camera,controls,mitte,versatz,kern} from './viewer.js';
 const R=Math.PI/180,V=(x,y,z)=>new THREE.Vector3(x,y,z);
 /** Richtung vom Ziel zur Kamera. az in Grad: -90 von vorn, 0 linke Seite, 90 von hinten, 180 rechte Seite; el über dem Boden */
 export const richtung=(az,el)=>V(Math.sin(az*R)*Math.cos(el*R),Math.sin(el*R),Math.cos(az*R)*Math.cos(el*R));
@@ -8,7 +8,14 @@ export const winkel=([x,y,z])=>[Math.atan2(x,z)/R,Math.atan2(y,Math.hypot(x,z))/
 export const nahe=(az,bezug)=>az+Math.round((bezug-az)/360)*360;
 export const kasten=([a,b,c],[d,e,f])=>{const L=[];for(const x of[a,d])for(const y of[b,e])for(const z of[c,f])L.push(V(x,y,z));return L;};
 // Kanäle: az, el, ln Abstand, Ziel x y z, Bildwinkel, Versatz der Bildmitte x y
-export function aufnahme(az,el,fov,A,o={}){const g=pose(richtung(az,el),fov,0,A,o.pts||null,o);return[az,el,Math.log(g.d*(o.mal||1)),g.t.x,g.t.y,g.t.z,fov,innerWidth/2-(A.l+A.r)/2,innerHeight/2-(A.t+A.b)/2];}
+// Eine Aufnahme des ganzen Autos rechnet mit gut 2000 Punkten. Kommt nur ein Abschnitt dazu (behalte), gelten die schon gerechneten weiter, bis sich Fenster, Fläche oder Hülle ändern
+const merk=new Map();let gilt=false,huelle=null;
+export function behalte(f){gilt=true;try{return f();}finally{gilt=false;}}
+export function aufnahme(az,el,fov,A,o={}){
+ if(o.pts||o.nur)return rechne(az,el,fov,A,o);if(huelle!==kern.huelle){const alt=kern.huelle;kern.huelle=huelle=function(L){merk.clear();return alt.call(this,L);};}
+ const n=[az,el,fov,A.l,A.t,A.r,A.b,o.t??0,o.mal,o.rand,innerWidth,innerHeight].join();let k=gilt&&merk.get(n);if(!k){if(merk.size>400)merk.clear();merk.set(n,k=rechne(az,el,fov,A,o));}return k.slice();}
+// ohne Angabe gilt das geschlossene Auto, auch wenn gerade ein zerlegtes zu sehen ist
+function rechne(az,el,fov,A,o){const g=pose(richtung(az,el),fov,0,A,o.pts||null,{t:0,...o});return[az,el,Math.log(g.d*(o.mal||1)),g.t.x,g.t.y,g.t.z,fov,innerWidth/2-(A.l+A.r)/2,innerHeight/2-(A.t+A.b)/2];}
 /** Kurve durch Stützstellen {y,k}, y aufsteigend; monoton je Kanal (Fritsch und Carlson), Halt bei zwei gleichen Aufnahmen */
 export function kurve(S){
  const n=S.length,m=S[0].k.length,T=S.map(()=>new Array(m).fill(0)),h=[],d=[];

@@ -63,6 +63,8 @@ export function bedienfeld(wirt,opt={}){
  const startB=o.start?knopf(anz,'bf-start','Motor starten',()=>{antrieb.laeuft||antrieb.startet?antrieb.stopp():antrieb.start(!o.pedale.includes('kupplung'));zeig(true);}):null;
  const satz=el('p','bf-satz',w),laut=el('span','bf-laut',w);laut.setAttribute('role','status');satz.hidden=!o.satz;
  // ---------- Pedale
+ /** Finger auf der Seite: ein Wisch scrollt, erst Halten oder ein fester Griff bedient. touch-action dazu in rollen.css */
+ const griff=(e,fest)=>{let t=0,f=false;e.addEventListener('touchstart',ev=>{t=ev.timeStamp;f=fest(ev.touches[0]);},{...sig,passive:true});e.addEventListener('touchmove',ev=>{if(ev.cancelable&&(f||ev.timeStamp-t>200))ev.preventDefault();},{...sig,passive:false});};
  const setze=(art,v)=>{antrieb.eingabe[FELD[art]]=v;};
  const lasse=art=>{if(!gehalten[art])setze(art,0);};
  for(const art of o.pedale){
@@ -75,7 +77,7 @@ export function bedienfeld(wirt,opt={}){
   e.addEventListener('pointerdown',ev=>{if(ev.button>0||q.id!==null)return;ev.preventDefault();e.focus({preventScroll:true});q.id=ev.pointerId;q.y0=ev.clientY;try{e.setPointerCapture(ev.pointerId);}catch{}setze(art,wo(ev));b.classList.add('zu');},sig);
   e.addEventListener('pointermove',ev=>{if(ev.pointerId===q.id)setze(art,wo(ev));},sig);
   const los=ev=>{if(ev.pointerId!==q.id)return;q.id=null;b.classList.remove('zu');lasse(art);};for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,los,sig);
-  e.addEventListener('contextmenu',ev=>ev.preventDefault(),sig);
+  griff(e,()=>false);e.addEventListener('contextmenu',ev=>ev.preventDefault(),sig);
   e.addEventListener('keydown',ev=>{const a=antrieb.eingabe[FELD[art]],v={ArrowDown:a+.05,ArrowRight:a+.05,ArrowUp:a-.05,ArrowLeft:a-.05,PageDown:a+.25,PageUp:a-.25,Home:0,End:1}[ev.key];if(v===undefined)return;ev.preventDefault();ev.stopPropagation();const n=klemm(Math.round(v*100)/100,0,1);gehalten[art]=n>0;attr(fest,'aria-pressed',n>0);setze(art,n);},sig);
  }
  // ---------- Kulisse
@@ -89,7 +91,7 @@ export function bedienfeld(wirt,opt={}){
   gate.addEventListener('pointerdown',ev=>{if(ev.button>0||K.zug)return;ev.preventDefault();try{gate.setPointerCapture(ev.pointerId);}catch{}ort(ev);K.zug={id:ev.pointerId,x:ev.clientX,y:ev.clientY,t:ev.timeStamp,weit:false,dx:K.x-K.tx,dy:K.y-K.ty,am:Math.hypot(K.x-K.tx,(K.y-K.ty)*.7)<.62,gesperrt:false};},sig);
   gate.addEventListener('pointermove',ev=>{const d=K.zug;if(!d||ev.pointerId!==d.id)return;if(!d.weit&&Math.hypot(ev.clientX-d.x,ev.clientY-d.y)>7)d.weit=d.am;if(!d.weit)return;ort(ev);const f=.86;d.dx*=f;d.dy*=f;K.tx+=d.dx;K.ty+=d.dy;ziehe();},sig);
   gate.addEventListener('pointerup',ev=>{const d=K.zug;if(!d||ev.pointerId!==d.id)return;K.zug=null;if(d.weit)return;ort(ev);const s=klemm(Math.round(K.tx),0,3),g=Math.abs(K.ty)<.42?0:gangBei(s,K.ty);if(g===null)return;if(!antrieb.schalte(g))K.nein=0;},sig);
-  for(const n of['pointercancel','lostpointercapture'])gate.addEventListener(n,ev=>{if(K.zug?.id===ev.pointerId)K.zug=null;},sig);gate.addEventListener('contextmenu',ev=>ev.preventDefault(),sig);
+  for(const n of['pointercancel','lostpointercapture'])gate.addEventListener(n,ev=>{if(K.zug?.id===ev.pointerId)K.zug=null;},sig);gate.addEventListener('contextmenu',ev=>ev.preventDefault(),sig);griff(gate,q=>{const r=kn.getBoundingClientRect();return Math.hypot(q.clientX-r.left-r.width/2,q.clientY-r.top-r.height/2)<30;});
  }
  function ziehe(){                                                        // Knauf folgt dem Finger nur entlang der Gassen
   const d=K.zug,tx=klemm(K.tx,0,3),ty=klemm(K.ty,-1,1),sp=Math.round(K.x),zs=Math.round(tx);

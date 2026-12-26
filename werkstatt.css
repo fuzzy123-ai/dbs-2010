@@ -1,0 +1,123 @@
+/* Werkstatt: Tafel im letzten Abschnitt und dieselbe Auswahl im Vollbild. Farben, Schrift und Knöpfe aus seite.css */
+#schluss .tafel{display:flex;flex-direction:column;height:min(596px,100svh - 124px)}
+#schluss h2{flex:none;font-size:clamp(28px,2.5vw,38px)}
+#ws-tafel{flex:1;display:flex;flex-direction:column;min-height:0;margin-top:14px;font-size:15.5px;line-height:1.4}
+#ws-tafel button,.ws-unten button,.ws-dock button{font-size:15px;min-height:44px}
+
+/* Nahansichten laufen vor der Tafel ins Dunkle aus */
+body:not(.tief)[data-ab=schluss] canvas#view{--m:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)),#0003 calc(var(--rand) + var(--spalte)*1.05),#000b calc(var(--rand) + var(--spalte)*1.15),#000 calc(var(--rand) + var(--spalte)*1.23));-webkit-mask-image:var(--m);mask-image:var(--m)}
+
+/* Gruppen: Reiter mit einer Linie darunter, die gewählte trägt den Strich */
+.ws-gruppen{flex:none;display:flex;border-bottom:1px solid var(--line)}
+#ws-tafel .ws-gruppen button{flex:1 1 auto;position:relative;padding:0 6px;border:0;border-radius:8px 8px 0 0;color:var(--dim);font-size:15.5px}
+#ws-tafel .ws-gruppen button[aria-pressed=true]{background:none;color:var(--ink)}
+.ws-gruppen button[aria-pressed=true]::after{content:"";position:absolute;left:6px;right:6px;bottom:-1px;height:2px;border-radius:2px;background:var(--ink)}
+.ws-inhalt{flex:1;min-height:0;overflow:hidden auto;padding:12px 4px 4px;margin:0 -4px;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}
+.ws-gruppe,.ws-feld{display:flex;flex-direction:column;gap:11px}
+.ws-feld:not(.an),.ws-feld.weg,.ws-titel{display:none}
+#ws-tafel :is(p,h3){margin:0}
+.ws-text{color:var(--dim);font-size:15px;line-height:1.42;min-height:2.84em}.ws-text:empty{display:none}.ws-name{color:var(--dim);font-size:15px}
+.ws-zeile{display:flex;justify-content:space-between;gap:12px}.ws-zeile:not(:first-child){margin-top:8px}.ws-wert{color:var(--dim)}
+
+/* Unterpunkte und Wirkung: gleich breite Tasten in einer Reihe */
+.ws-wahl,.ws-wirkung{display:flex;gap:6px;flex:none}
+#ws-tafel :is(.ws-wahl,.ws-wirkung) button{flex:1 1 auto;padding:0 8px}
+.ws-doppel{margin-bottom:0}
+
+/* Farbfelder */
+.ws-farben{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+#ws-tafel .ws-farbe{position:relative;height:44px;min-height:44px;padding:0;border:1px solid #ffffff30;border-radius:9px;background:var(--c,#0000);cursor:pointer}
+#ws-tafel .ws-farbe:is([aria-pressed=true],.an){border-color:var(--bg);box-shadow:0 0 0 2px var(--ink)}
+.ws-farbe.eigen{display:grid;place-items:center;color:var(--ink)}
+.ws-farbe.eigen.an svg{filter:drop-shadow(0 0 2px #000)}
+.ws-farbe.eigen input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ws-farbe.eigen:focus-within{outline:2px solid var(--mark);outline-offset:4px}
+@media(hover:hover){#ws-tafel .ws-farbe:hover:not([aria-pressed=true]):not(.an){border-color:#ffffffa0}}
+
+/* Teile eines Platzes */
+.ws-teile{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#ws-tafel .ws-teil{display:grid;align-content:center;gap:3px;min-height:52px;padding:0 12px;text-align:left}
+.ws-teil b{font-weight:500;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.ws-teil span{font-size:13.5px;color:var(--dim);font-weight:400;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.ws-feld .leiste.wahl{margin-top:0}
+.ws-feld select{font-size:15.5px;min-height:46px}
+/* Laden: eine Linie läuft am unteren Rand der Taste, das alte Teil bleibt solange am Auto */
+.laedt{position:relative;overflow:hidden}
+.laedt::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:38%;border-radius:2px;background:var(--ink);animation:ws-laedt 1.1s ease-in-out infinite alternate}
+@keyframes ws-laedt{from{transform:none}to{transform:translateX(163%)}}
+@media(prefers-reduced-motion:reduce){.laedt::after{width:100%;opacity:.6}}
+
+/* Ganze Sätze */
+.ws-saetze{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ws-tafel .ws-satz{display:flex;flex-direction:column;padding:0;min-height:98px;overflow:hidden;text-align:left;border-radius:10px}
+.ws-bild{position:relative;display:block;flex:none;height:54px;background:linear-gradient(118deg,var(--a) 0 58%,var(--b) 58% 72%,#0c0d0e 72%)}
+.ws-bild::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff1f,#0000 45%,#0000002e)}
+.ws-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.ws-satzname{display:grid;gap:7px;padding:9px 9px 8px;width:100%}.ws-satzname b{font-weight:500;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+.ws-stufe{display:flex;gap:3px}.ws-stufe u{flex:1;height:3px;border-radius:2px;background:#ffffff2b}.ws-stufe u.an{background:var(--ink)}
+.ws-haken{display:flex;align-items:center;gap:11px;min-height:44px;cursor:pointer}.ws-haken input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--on)}
+
+/* Regler */
+.ws-regler{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px}
+.ws-regler output{color:var(--dim);text-align:right;width:auto}
+.ws-regler input,.ws-zieh input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--on);background:none;cursor:pointer;touch-action:pan-y}
+#ws-tafel .ws-klein{align-self:flex-start}
+
+.ws-meldung{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:4px 0 0;font-size:15px;min-height:48px;border-top:1px solid var(--line)}
+.ws-meldung button{padding:0 12px}
+.ws-linktext{width:100%;height:44px;padding:0 12px;border:1px solid #ffffff2e;border-radius:10px;background:none;color:var(--ink);font:400 14.5px var(--schrift)}
+#ws-mehr .leiste{margin-top:0;flex-wrap:wrap}#schluss #ws-mehr .klein{margin-top:16px}#ws-mehr{display:grid}
+/* bis das Auto da ist, steht unter der Überschrift nur, was ohne Auswahl geht */
+.tafel>#ws-mehr{margin-top:18px}
+
+.ws-unten{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ws-unten button{padding:0 8px}.ws-unten .haupt{grid-column:1/-1;font-size:16px;min-height:46px}
+
+/* Vollbild */
+.karte.ws-karte{width:min(364px,calc(100% - 48px));padding:6px 16px 12px;overflow:hidden;display:flex;flex-direction:column;max-height:min(600px,var(--top) - 40px)}
+.ws-karte #ws-tafel{flex:0 1 auto;margin:0}
+.ws-karte #ws-tafel button{border-color:#ffffff2e}.ws-karte #ws-tafel :is(.ws-gruppen button){border:0}
+body.tief[data-bereich=werkstatt] #dock{width:auto;max-width:calc(100% - 32px)}
+.ws-dock{display:flex;gap:4px}
+.ws-zieh{flex:1 1 240px;display:grid;grid-template-columns:auto minmax(140px,1fr);align-items:center;gap:14px;font-size:15px;padding:0 6px}
+#dock .ws-zieh input{grid-column:auto;margin:0;accent-color:var(--on)}
+/* Eigene Leiste statt der des Browsers: technik.css nimmt sie allen Reglern im Dock, sobald die Technik geladen ist */
+:is(.ws-regler,.ws-zieh) input{-webkit-appearance:none;appearance:none}
+:is(.ws-regler,.ws-zieh) input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--on) calc(var(--w,0)*100%),#ffffff3d 0)}
+:is(.ws-regler,.ws-zieh) input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:0;border-radius:50%;background:var(--on);box-shadow:0 1px 4px #0008}
+:is(.ws-regler,.ws-zieh) input::-moz-range-track{height:4px;border-radius:2px;background:#ffffff3d}:is(.ws-regler,.ws-zieh) input::-moz-range-progress{height:4px;border-radius:2px;background:var(--on)}
+:is(.ws-regler,.ws-zieh) input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--on)}
+
+@media(max-width:1100px) and (min-width:761px) and (min-height:481px){.karte.ws-karte{width:320px}}
+
+/* Handy hoch: Tafel unten, Auswahl in Reihen, die seitlich rollen */
+@media(max-width:760px) and (min-height:481px){
+ body:not(.tief)[data-ab=schluss] canvas#view{--m:linear-gradient(to bottom,#0003 24px,#000 82px,#000 calc(var(--modell,50%) - 14px),#0000 calc(var(--modell,50%) + 22px))}
+ #schluss .tafel{height:clamp(330px,46svh,392px)}
+ #schluss h2{font-size:24px}#ws-tafel{margin-top:2px}
+ .ws-inhalt{padding:10px var(--rand) 4px;margin:0 calc(-1*var(--rand))}
+ .ws-gruppe,.ws-feld{gap:9px}
+ .ws-teile,.ws-saetze,.ws-farben{display:grid;grid-auto-flow:column;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--rand));padding:3px var(--rand);touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+ .ws-teile{grid-template-columns:none;grid-auto-columns:136px}.ws-saetze{grid-template-columns:none;grid-auto-columns:116px}
+ .ws-farben{grid-template-columns:none;grid-auto-columns:44px;gap:7px}.ws-lack .ws-farben{grid-template-rows:repeat(2,44px)}
+ .ws-text{font-size:14.5px;line-height:1.38;min-height:0}
+ .ws-unten{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ws-unten button{flex:1 1 auto;padding:0 9px}.ws-unten .haupt{font-size:15px;min-height:44px;padding:0 12px}
+ .ws-meldung{font-size:14.5px}#ws-tafel .ws-gruppen button{padding:0 3px;font-size:15px}
+ .karte.ws-karte{max-height:min(300px,46svh);width:auto;padding:4px 14px 8px;--rand:14px}
+ body.tief[data-bereich=werkstatt] #dock{width:calc(100% - 16px);max-width:none}
+ #feld .ws-dock{flex:1 1 100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.ws-zieh{flex:1 1 100%;grid-template-columns:auto 1fr}
+}
+/* Handy quer: Tafel links, eng */
+@media(max-height:480px){
+ #schluss .tafel{top:6px;transform:none;height:calc(100svh - 12px)}
+ #schluss h2{font-size:19px}#ws-tafel{margin-top:0;font-size:14.5px}
+ #ws-tafel button,.ws-unten button{font-size:14px}#ws-tafel .ws-gruppen button{font-size:14.5px;padding:0 4px}
+ .ws-inhalt{padding-top:9px}.ws-gruppe,.ws-feld{gap:8px}.ws-text,.ws-name{font-size:14px;min-height:0}
+ .ws-saetze{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:104px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:0 -3px;touch-action:pan-x pan-y}
+ .ws-saetze+.ws-text{display:none}
+ .ws-unten{display:flex;gap:5px;margin-top:6px}.ws-unten button{flex:1 1 auto;padding:0 6px}.ws-unten .haupt{font-size:14px;min-height:44px;padding:0 9px}
+ .ws-meldung{font-size:14px;min-height:44px;flex-wrap:nowrap}
+ #ws-mehr .klein{font-size:13.5px}
+ .karte.ws-karte{width:min(300px,42vw);max-height:calc(var(--top) - 16px);padding:2px 12px 6px}
+ body.tief[data-bereich=werkstatt] #dock{width:calc(100% - 16px);max-width:none}.ws-zieh{flex:none;width:330px}
+}
+#ws-tafel .ws-hinweis{flex:none;margin:8px 0 2px;padding-left:11px;border-left:2px solid var(--line);color:var(--dim);font-size:14.5px;line-height:1.35}#ws-tafel .ws-hinweis:empty{display:none}

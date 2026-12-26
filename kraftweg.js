@@ -11,7 +11,8 @@ import * as K from './lern/kraft.js';
 import {DATEN as DM,poseMotor,schubkurbel,zuendwinkel} from './lern/motor.js';
 import * as R from './kraftweg-rechnung.js';
 import {Pfeile} from './kraftweg-pfeile.js';
-import {verschmelze,vereinfache,netze,zone,stoff,glas,strasse,linear} from './kraftweg-bild.js';
+import {verschmelze,verschmelzeDann,fertig,netze,zone,stoff,glas,strasse,linear} from './kraftweg-bild.js';
+import {luft,waerme,dringend} from './fluss.js';
 import {STUFEN,GANZ,VEREINFACHT,satz,leistung,zahlen as zahlenFuer,zahl,nm,dreh,kraftText} from './kraftweg-texte.js';
 import {Schilder} from './kraftweg-schilder.js';
 const NAME=o=>o.userData?.name||'',calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,7 +20,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),wurzel=q=>q?.scene||q||null;
 const HAUT=/^(Dach|Motorhaube|Heckdeckel|Kotflügel vorn|Seitenwand hinten|Tür|Seitenschweller|Frontschürze|Heckschürze|Außenspiegel|Scheinwerfer|Rückleuchte|Frontscheibe|Heckscheibe|Seitenscheiben|Reifen vorn)$/,HAUTSTOFF=/^(paint|glass|lens|lenssmoke|tyre)$/;
 const klein=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<900;      // Handy: gröberes Glas, leichter Motor
 const stil=()=>new Promise(ok=>{const u=new URL('kraftweg.css',import.meta.url).href;if([...document.styleSheets].some(s=>s.href===u))return ok();const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.onload=l.onerror=()=>ok();document.head.append(l);});
-const GAENGE=[1,2,3,4,5,6,-1],pause=()=>new Promise(r=>setTimeout(r));
+const GAENGE=[1,2,3,4,5,6,-1],pause=async()=>{await luft();};
 
 export async function kraftweg(kern,{motor,kraft,systeme,wellen}={}){
  const blatt=stil();motor=wurzel(motor)||(await kern.glb(klein?'lern/motor_leicht.glb':'lern/motor.glb')).scene;kraft=wurzel(kraft)||(await kern.glb('lern/kraft.glb')).scene;wellen=wellen===null?null:wurzel(wellen)||undefined;
@@ -31,36 +32,36 @@ export async function kraftweg(kern,{motor,kraft,systeme,wellen}={}){
  const quelle=(w,name)=>{let r=null;w.traverse(o=>{if(!r&&NAME(o)===name)r=o;});return r;};
  function teil(w,name,zn,eltern=gruppe,ziel=nK,weiter=()=>false,ruhe=K.DATEN.ruhe[name]){           // ein starres Teil: leerer Knoten (wird gestellt) mit einem Netz
   const q=quelle(w,name);if(!q)return null;const o=new THREE.Object3D();o.name=name;if(ruhe)o.position.fromArray(ruhe);ziel[name]=o;eltern.add(o);
-  const L=netze(q,weiter);if(L.length){const m=new THREE.Mesh(verschmelze(L),stoffFuer(zn));m.userData.zone=zn;o.add(m);o.netz=m;if(zn==='ruhe')ruhig.push(o);
-   const f=L.find(l=>l.mesh.morphTargetInfluences);if(f){o.remove(m);for(const l of L){const g=l.mesh.geometry.clone(),n=g.attributes.position.count,e=verschmelze([l]);g.setAttribute('kFarbe',e.attributes.kFarbe);g.setAttribute('kArt',e.attributes.kArt);const x=new THREE.Mesh(g,stoffFuer(zn));x.userData.zone=zn;x.matrixAutoUpdate=false;x.matrix.copy(l.matrix);o.add(x);o.morphTargetInfluences=x.morphTargetInfluences;}}}
+  const L=netze(q,weiter);if(L.length){const f=L.find(l=>l.mesh.morphTargetInfluences),m=new THREE.Mesh(f?new THREE.BufferGeometry():verschmelzeDann(L),stoffFuer(zn));m.userData.zone=zn;o.add(m);o.netz=m;if(zn==='ruhe')ruhig.push(o);
+   if(f){o.remove(m);for(const l of L){const g=l.mesh.geometry.clone(),n=g.attributes.position.count,e=verschmelze([l]);g.setAttribute('kFarbe',e.attributes.kFarbe);g.setAttribute('kArt',e.attributes.kArt);const x=new THREE.Mesh(g,stoffFuer(zn));x.userData.zone=zn;x.matrixAutoUpdate=false;x.matrix.copy(l.matrix);o.add(x);o.morphTargetInfluences=x.morphTargetInfluences;}}}
   return o;}
  // Kurbeltrieb
  teil(motor,'Kurbelwelle','kurbel',gruppe,nM,()=>true,[1.235,R.K0,0]);await pause();
- const reihe=(art,zn)=>{const q=quelle(motor,art+' 1'),L=netze(q,()=>true),g=verschmelze(L);g.setAttribute('kE',new THREE.InstancedBufferAttribute(new Float32Array(12),1));const m=new THREE.InstancedMesh(g,stoffFuer(zn,true),12);m.frustumCulled=false;m.userData.zone=zn;gruppe.add(m);const N=[];for(let i=1;i<=12;i++){const o=new THREE.Object3D();nM[art+' '+i]=o;N.push(o);}return{m,N,e:g.attributes.kE};};
+ const reihe=(art,zn)=>{const q=quelle(motor,art+' 1'),L=netze(q,()=>true),g=verschmelzeDann(L);g.setAttribute('kE',new THREE.InstancedBufferAttribute(new Float32Array(12),1));const m=new THREE.InstancedMesh(g,stoffFuer(zn,true),12);m.frustumCulled=false;m.userData.zone=zn;gruppe.add(m);const N=[];for(let i=1;i<=12;i++){const o=new THREE.Object3D();nM[art+' '+i]=o;N.push(o);}return{m,N,e:g.attributes.kE};};
  const kolben=reihe('Kolben','kolben'),pleuel=reihe('Pleuel','pleuel');await pause();
  // Kupplung
- for(const n of['Schwungrad geschnitten','Zwischenplatte geschnitten','Druckplatte geschnitten','Kupplungsdeckel geschnitten','Tellerfeder'])teil(kraft,n,'schwung');
+ for(const n of['Schwungrad geschnitten','Zwischenplatte geschnitten','Druckplatte geschnitten','Kupplungsdeckel geschnitten','Tellerfeder']){teil(kraft,n,'schwung');await pause();}
  for(const n of['Kupplungsscheibe vorn','Kupplungsscheibe hinten','Kupplungswelle'])teil(kraft,n,'scheiben');
- for(const n of['Ausrücklager Laufring','Ausrücklager','Nehmerkolben','Nehmerzylinder','Kupplungspedal','Druckstange Kupplung','Geberzylinder Kupplung','Geberkolben Kupplung','Kupplungsleitung'])teil(kraft,n,'ruhe');
+ for(const n of['Ausrücklager Laufring','Ausrücklager','Nehmerkolben','Nehmerzylinder','Kupplungspedal','Druckstange Kupplung','Geberzylinder Kupplung','Geberkolben Kupplung','Kupplungsleitung']){teil(kraft,n,'ruhe');await pause();}
  teil(kraft,'Kardanwelle','kardan');await pause();
  // Getriebe
  const ein=teil(kraft,'Eingangswelle','ein'),aus=teil(kraft,'Ausgangswelle','aus',gruppe,nK,n=>/^Synchronring/.test(n));
- for(const g of GAENGE){const n=K.GANGNAME(g),z='gang'+g;teil(kraft,'Festrad '+n,z,ein);teil(kraft,'Losrad '+n,z);}teil(kraft,'Rücklaufrad','gang-1');await pause();
- for(const[k,n]of Object.entries(K.DATEN.gruppen)){teil(kraft,'Synchronnabe '+n,'muffe'+k,aus);teil(kraft,'Schiebemuffe '+n,'muffe'+k,aus);teil(kraft,'Schaltstange '+n,'ruhe');}
+ for(const g of GAENGE){const n=K.GANGNAME(g),z='gang'+g;teil(kraft,'Festrad '+n,z,ein);teil(kraft,'Losrad '+n,z);await pause();}teil(kraft,'Rücklaufrad','gang-1');await pause();
+ for(const[k,n]of Object.entries(K.DATEN.gruppen)){teil(kraft,'Synchronnabe '+n,'muffe'+k,aus);teil(kraft,'Schiebemuffe '+n,'muffe'+k,aus);teil(kraft,'Schaltstange '+n,'ruhe');await pause();}
  // Achsantrieb und Differenzial
  teil(kraft,'Tellerrad','teller');const diff=teil(kraft,'Ausgleichsgehäuse','diff',gruppe,nK,()=>false);for(let i=1;i<5;i++)teil(kraft,'Ausgleichskegelrad '+i,'diff',diff);teil(kraft,'Ausgleichsachsen','diff',diff);
- for(const[s,z]of[['links','achsL'],['rechts','achsR']]){teil(kraft,'Achswellenrad '+s,z);teil(kraft,'Innenlamellen '+s,z);teil(kraft,'Ausgangsflansch '+s,z);}
+ for(const[s,z]of[['links','achsL'],['rechts','achsR']]){teil(kraft,'Achswellenrad '+s,z);teil(kraft,'Innenlamellen '+s,z);teil(kraft,'Ausgangsflansch '+s,z);await pause();}
  // An der Station Differenzial werden Gehäuse und Sperrlamellen zu getöntem Glas: das Fenster des Gehäuses dreht sich weg, die Kegelräder bleiben so immer sichtbar
  const korbGlas=[];for(const[n,z]of[['Ausgleichsgehäuse','diff'],['Innenlamellen links','achsL'],['Innenlamellen rechts','achsR']]){const q=nK[n];if(!q?.netz)continue;const g=glas(q.netz.geometry,16,0xffffff,1);g.visible=false;q.add(g);korbGlas.push({g,netz:q.netz,z});}await pause();
  // Antriebswellen und Räder aus dem Hauptmodell, um die Radmitte drehbar; genauere Wellen, falls vorhanden
  const RAD=[R.DIFF[0],.3425],dreher={links:[],rechts:[]};
  const ausHaupt=(name,seite,zn,dazu=[])=>{const L=[];for(const p of kern.parts){if(p.name!==name||p.side!==seite)continue;for(const l of netze(p.node))L.push(l);const e=p.node.parent;e.updateWorldMatrix(true,false);for(const l of L)l.matrix.premultiply(e.matrixWorld);}
-  const M=[...L,...dazu];if(!M.length)return null;const T=new THREE.Matrix4().makeTranslation(-RAD[0],-RAD[1],0);for(const l of M)l.matrix.premultiply(T);const o=new THREE.Object3D();o.position.set(RAD[0],RAD[1],0);const m=new THREE.Mesh(verschmelze(M),stoffFuer(zn));m.userData.zone=zn;o.add(m);gruppe.add(o);return o;};
+  const M=[...L,...dazu];if(!M.length)return null;const T=new THREE.Matrix4().makeTranslation(-RAD[0],-RAD[1],0);for(const l of M)l.matrix.premultiply(T);const o=new THREE.Object3D();o.position.set(RAD[0],RAD[1],0);const m=new THREE.Mesh(verschmelzeDann(M),stoffFuer(zn));m.userData.zone=zn;o.add(m);gruppe.add(o);return o;};
  // Antriebswellen mit Gelenken aus lern/wellen.glb; ohne diese Datei die einfacheren aus dem Hauptmodell
  if(wellen===undefined)try{wellen=(await kern.glb('lern/wellen.glb')).scene;}catch{wellen=null;}
  const wTeile=[];wellen?.traverse(q=>{if(/^(Antriebswelle|Radnabe)( |$)/.test(NAME(q)))wTeile.push(q);});
  const STEHT=/Radträger|Lageraußenring|Kugelreihe|Befestigungsschrauben|Raddrehzahlsensor/,STILL=/Faltenbalg|Schelle|Käfig|Blechkappe|Geberring|Mutter|Lagerinnenring/,INNEN=[.2155,.345],AUSSEN=[.6625,RAD[1]];
- const gruppiert=(L,y,z,zn,achse)=>{const T=new THREE.Matrix4().makeTranslation(-RAD[0],-y,-z);for(const l of L)l.matrix.premultiply(T);const o=new THREE.Object3D();o.position.set(RAD[0],y,z);o.achse=achse;const m=new THREE.Mesh(verschmelze(L),stoffFuer(zn));m.userData.zone=zn;o.add(m);gruppe.add(o);return o;};
+ const gruppiert=(L,y,z,zn,achse)=>{const T=new THREE.Matrix4().makeTranslation(-RAD[0],-y,-z);for(const l of L)l.matrix.premultiply(T);const o=new THREE.Object3D();o.position.set(RAD[0],y,z);o.achse=achse;const m=new THREE.Mesh(verschmelzeDann(L),stoffFuer(zn));m.userData.zone=zn;o.add(m);gruppe.add(o);return o;};
  for(const[s,x,v]of[['links','L',1],['rechts','R',-1]]){
   const achse=V(0,(AUSSEN[1]-INNEN[1])*v,AUSSEN[0]-INNEN[0]).normalize(),W=[],N=[];             // Die Welle liegt innen 2,5 mm höher als außen und dreht um ihre eigene Achse
   for(const q of wTeile){const n=NAME(q);if(!n.endsWith(' '+s)&&n!=='Antriebswelle '+s||STEHT.test(n))continue;q.updateMatrix();for(const l of netze(q)){l.matrix.premultiply(q.matrix);l.still=STILL.test(n);(n.startsWith('Radnabe')?N:W).push(l);}}
@@ -71,11 +72,11 @@ export async function kraftweg(kern,{motor,kraft,systeme,wellen}={}){
  // Gehäuse und Karosserie als Glas
  const gehaeuse=[];for(const n of['Kupplungsglocke','Torque Tube','Getriebegehäuse','Seitendeckel des Differenzials']){const q=quelle(kraft,n);if(!q)continue;const T=new THREE.Matrix4().makeTranslation(...K.DATEN.ruhe[n]);for(const l of netze(q)){l.matrix.premultiply(T);gehaeuse.push(l);}}
  const block=[];for(const n of['Motorblock','Ölwanne','Zylinderkopf rechts','Zylinderkopf links']){const q=quelle(motor,n);if(!q)continue;const T=new THREE.Matrix4().compose(q.position,q.quaternion,q.scale);for(const l of netze(q,()=>true)){if(/^(schraube|steel|kanal|wasser|oelkanal|schwarz)$/.test(l.mesh.material.name))continue;l.matrix.premultiply(T);block.push(l);}}await pause();
- const gBlock=glas(vereinfache(verschmelze(block,true),klein?.010:.006),20,0xb4bfca,.75),gGeh=glas(vereinfache(verschmelze(gehaeuse,true),klein?.007:.004),22,0xb4bfca,.85);await pause();
+ const gBlock=glas(verschmelzeDann(block,true,klein?.010:.006),20,0xb4bfca,.75),gGeh=glas(verschmelzeDann(gehaeuse,true,klein?.007:.004),22,0xb4bfca,.85);await pause();
  const haut=[];for(const p of kern.parts){if(!HAUT.test(p.name))continue;p.node.parent.updateWorldMatrix(true,false);for(const l of netze(p.node)){if(!HAUTSTOFF.test((l.mesh.userData.mat||l.mesh.material).name))continue;l.matrix.premultiply(p.node.parent.matrixWorld);haut.push(l);}}
- const gHaut=glas(vereinfache(verschmelze(haut,true),klein?.022:.014),26,0xaab6c4,1);gruppe.add(gBlock,gGeh,gHaut);const weg3=strasse();gruppe.add(weg3);
+ const gHaut=glas(verschmelzeDann(haut,true,klein?.022:.014),26,0xaab6c4,1);gruppe.add(gBlock,gGeh,gHaut);const weg3=strasse();gruppe.add(weg3);
  const pfeilBild=new Pfeile(72);gruppe.add(pfeilBild.bild,pfeilBild.durch);
- kern.scene.add(gruppe);
+ await fertig();const war=gruppe.visible;gruppe.visible=false;kern.scene.add(gruppe);await waerme(kern,gruppe,false,dringend());gruppe.visible=war;
 
  // ---------- Zustand der Darstellung
  const o=R.neueKette(),L=R.neuePfeile(),bew={pedal:0,muffe:0,key:null,lage:0},st={pfeile:true,farben:true,zahlen:true,wahl:-1,an:false},pose={phi:0,schnitt:true,wRad:[0,0]},anzeige={phi:0,wEin:0,wAus:0,wRad:[0,0]};

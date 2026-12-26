@@ -13,13 +13,14 @@ export function leuchten(kern,liste,bord){
  const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);for(const[p,a]of[[0,1],[.05,.80],[.12,.40],[.25,.155],[.45,.052],[.7,.013],[1,0]])g.addColorStop(p,`rgba(255,255,255,${a})`);c.fillStyle=g;c.fillRect(0,0,128,128);
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.NoColorSpace;
  const L=[],D=new THREE.Vector3(),M=new THREE.Vector3();
- for(const e of liste){const a=!e.gross&&e.netze.length&&art(e);if(!a)continue;const f=FARBE[a[1]],hinten=e.mitte[0]>2.4&&!/lese|innen/.test(e.id),innen=/lese|innen|ambiente|fuss|einstieg|^kl_|^led_/.test(e.id),vorn_=/^(kl|led)_/.test(e.id);
+ const nimm=(e,fremd=false)=>{const a=!e.gross&&e.netze.length&&art(e);if(!a)return;const f=FARBE[a[1]],hinten=e.mitte[0]>2.4&&!/lese|innen/.test(e.id),innen=/lese|innen|ambiente|fuss|einstieg|^kl_|^led_/.test(e.id),vorn_=/^(kl|led)_/.test(e.id);
   const netze=e.netze.map(m=>{const b=m.userData.mat,q=kern.hook(b.clone(),b.userData.kind);q.userData={...b.userData};if(!/weiss|warm/.test(a[1]))q.toneMapped=false;if(a[1]==='rot')q.color.setRGB(.05,0,0);      // farbiges Licht bleibt farbig, die Tonkurve würde es ausbleichen
    q.emissive=new THREE.Color(...f);q.emissiveMap=null;return{m,q,b,op:b.opacity,tr:b.transparent};});
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:new THREE.Color(...f),...PLUS,depthTest:false,depthWrite:false,transparent:true,opacity:0}));s.visible=false;s.renderOrder=20;scene.add(s);
-  L.push({e,netze,s,k:a[0],staerke:a[2],hof:a[3],tau:a[4],w:0,an:false,innen,dir:vorn_?[.9,.3,0]:innen?[0,-1,0]:hinten?[1,0,e.mitte[2]>.55?.35:e.mitte[2]<-.55?-.35:0]:[-1,0,e.mitte[2]>0?.16:-.16]});}
+  L.push({e,netze,s,fremd,k:a[0],staerke:a[2],hof:a[3],tau:a[4],w:0,an:false,innen,dir:vorn_?[.9,.3,0]:innen?[0,-1,0]:hinten?[1,0,e.mitte[2]>.55?.35:e.mitte[2]<-.55?-.35:0]:[-1,0,e.mitte[2]>0?.16:-.16]});};
+ for(const e of liste)nimm(e);
  // Zündschlüssel aus Glas: rot, sobald er zum Starten bereit ist, weiß bei laufendem Motor
- const st=liste.find(e=>/^start/.test(e.id)&&e.netze.some(m=>/glas|led/.test(m.userData.mat.name)));if(st){const netze=st.netze.filter(m=>/glas|led/.test(m.userData.mat.name)).map(m=>{const b=m.userData.mat,q=kern.hook(b.clone(),b.userData.kind);q.userData={...b.userData};q.emissive=new THREE.Color();q.emissiveMap=null;return{m,q,b,op:b.opacity,tr:false};}),s=new THREE.Sprite(new THREE.SpriteMaterial());s.visible=false;L.push({e:st,netze,s,k:'start',staerke:.55,hof:0,tau:.18,w:0,an:false,innen:true,dir:[1,0,0]});}
+ let stE=null;const st=liste.find(e=>/^start/.test(e.id)&&e.netze.some(m=>/glas|led/.test(m.userData.mat.name)));if(st){const netze=st.netze.filter(m=>/glas|led/.test(m.userData.mat.name)).map(m=>{const b=m.userData.mat,q=kern.hook(b.clone(),b.userData.kind);q.userData={...b.userData};q.emissive=new THREE.Color();q.emissiveMap=null;return{m,q,b,op:b.opacity,tr:false};}),s=new THREE.Sprite(new THREE.SpriteMaterial());s.visible=false;L.push(stE={e:st,netze,s,k:'start',staerke:.55,hof:0,tau:.18,w:0,an:false,innen:true,dir:[1,0,0]});}
  // Lichtfleck auf dem Boden vor und hinter dem Auto
  const boden=(x0,x1,front)=>{const u={a:{value:0},b:{value:0},l:{value:0},r:{value:0}},m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,6.4),new THREE.ShaderMaterial({transparent:true,depthWrite:false,...PLUS,uniforms:u,
    vertexShader:'varying vec2 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -39,13 +40,17 @@ export function leuchten(kern,liste,bord){
  const raum=new THREE.PointLight(0xfff1e2,0,1.9,1.6),lampe=new THREE.PointLight(0xffe8cc,0,2.3,1.1);raum.position.set(2.75,.86,0);lampe.position.set(2.42,1.02,0);scene.add(raum,lampe);let ri=0,li=0,lz=0;
  let boeden=true;
  return{L,vorn,hint,
+  /** Leuchten der Umbauteile [{n,p,x:{fn,s},netze}]: ersetzen die vorige Liste und gehorchen denselben Schaltern */
+  dazu(U){for(let i=L.length;i--;){const l=L[i];if(!l.fremd)continue;for(const n of l.netze){if(n.m.material===n.q)n.m.material=n.b;n.q.dispose();}scene.remove(l.s);l.s.material.dispose();L.splice(i,1);}
+   const B=new THREE.Box3(),b=new THREE.Box3(),T=new THREE.Matrix4();for(const{n,p,x,netze}of U){if(!/^licht/.test(x.fn||''))continue;B.makeEmpty();for(const m of netze){m.geometry.boundingBox||m.geometry.computeBoundingBox();T.identity();for(let q=m;q&&q!==p.node;q=q.parent){q.updateMatrix();T.premultiply(q.matrix);}B.union(b.copy(m.geometry.boundingBox).applyMatrix4(T));}if(B.isEmpty())continue;
+    const c=B.getCenter(new THREE.Vector3()),mitte=c.toArray();nimm({id:x.fn,lr:x.s==='links'?'l':x.s==='rechts'?'r':'',bauteil:c.x>2.36?'Rückleuchte':'Scheinwerfer',gross:false,netze,x,mitte,mitteWelt:v=>v.copy(c).applyMatrix4(p.node.matrixWorld)},true);}},
   stoff(m){for(const l of L)if(l.an)for(const n of l.netze)if(n.m===m)return n.q;return null;},
   anwenden(){for(const l of L)if(l.an)for(const n of l.netze)if(n.m.material!==kern.ghost)n.m.material=n.q;},
   boden(an){boeden=an;},
-  takt(dt,innenraum){let neu=false;const S=bord.licht;S.start=S.start_rot||S.start_weiss?1:0;if(st&&S.start){const q=L.at(-1).netze;for(const n of q){const f=S.start_weiss?FARBE.weiss:FARBE.rot;if(n.f!==f){n.f=f;n.q.emissive.setRGB(...f);neu=true;}}}
+  takt(dt,innenraum){let neu=false;const S=bord.licht,tief=kern.umbau?.lage.cockpit?kern.umbau.lage.hub:0;vorn.m.position.y=hint.m.position.y=.004-tief;S.start=S.start_rot||S.start_weiss?1:0;if(st&&S.start){const q=stE.netze;for(const n of q){const f=S.start_weiss?FARBE.weiss:FARBE.rot;if(n.f!==f){n.f=f;n.q.emissive.setRGB(...f);neu=true;}}}
    for(const l of L){const z=S[l.k]||0;if(l.w!==z){const v=dt/(z>l.w?l.tau:l.tau*1.7);l.w=Math.abs(z-l.w)<=v?z:l.w+Math.sign(z-l.w)*v;neu=true;const an=l.w>.003;
      for(const n of l.netze){n.q.emissiveIntensity=l.staerke*l.w*l.w;if(n.tr)n.q.opacity=n.op+(.96-n.op)*l.w;if(an!==l.an&&n.m.material!==kern.ghost)n.m.material=an?n.q:n.b;}l.an=an;}
-    if(l.an){l.e.mitteWelt(M);D.copy(camera.position).sub(M).normalize();const d=l.dir,f=(D.x*d[0]+D.y*d[1]+D.z*d[2])/Math.hypot(d[0],d[1],d[2]),sicht=innenraum!==l.innen?0:Math.max(0,(f-.05)/.95);const o=l.w*l.w*(.16*sicht+.84*sicht**3);l.s.visible=o>.004&&l.hof>0;if(l.s.visible){l.s.position.copy(M).addScaledVector(D,.05);const g=l.hof*(.75+.6*sicht)*(.8+.2*l.w);l.s.scale.set(g,g,1);l.s.material.opacity=Math.min(1,o);}}else l.s.visible=false;}
+    if(l.an&&(l.fremd||l.netze.some(n=>n.m.parent))){l.e.mitteWelt(M);D.copy(camera.position).sub(M).normalize();const d=l.dir,f=(D.x*d[0]+D.y*d[1]+D.z*d[2])/Math.hypot(d[0],d[1],d[2]),sicht=innenraum!==l.innen?0:Math.max(0,(f-.05)/.95);const o=l.w*l.w*(.16*sicht+.84*sicht**3);l.s.visible=o>.004&&l.hof>0;if(l.s.visible){l.s.position.copy(M).addScaledVector(D,.05);const g=l.hof*(.75+.6*sicht)*(.8+.2*l.w);l.s.scale.set(g,g,1);l.s.material.opacity=Math.min(1,o);}}else l.s.visible=false;}
    for(const k of['abblend','fern','rueck','brems','rueckfahr','blink_l','blink_r','nebel']){const z=S[k]||0,a=ist[k]||0;ist[k]=Math.abs(z-a)<.01?z:a+(z-a)*Math.min(1,dt*22);}
    let u=vorn.u;u.a.value=ist.abblend;u.b.value=ist.fern;u.l.value=ist.blink_l;u.r.value=ist.blink_r;vorn.m.visible=boeden&&!innenraum&&ist.abblend+ist.fern+ist.blink_l+ist.blink_r>.01;
    u=hint.u;u.a.value=ist.rueck*.35+ist.brems+ist.nebel*.6;u.b.value=ist.rueckfahr;u.l.value=ist.blink_l;u.r.value=ist.blink_r;hint.m.visible=boeden&&!innenraum&&u.a.value+ist.rueckfahr+ist.blink_l+ist.blink_r>.01;

@@ -6,8 +6,10 @@ export const raum=()=>true;
 
 // Höhe des 3D-Bildes. Am Handy fährt die Adressleiste beim Scrollen ein und aus: das Bild ist darum immer so hoch wie der größte sichtbare Ausschnitt (100lvh) und ändert sich dabei nicht.
 // Alle Bereiche rechnen mit innerHeight. Damit Kamera, Schilder und Antippen zusammenpassen, liefert innerHeight auf dieser Seite die Bildhöhe.
-let hoch=0;export const messeBild=()=>{hoch=$('view').clientHeight;};
+let hoch=0,breit=0;export const messeBild=()=>{const v=$('view');hoch=v.clientHeight;breit=v.clientWidth;};
 Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>hoch||document.documentElement.clientHeight});
+// Ebenso innerWidth (das Bild ist 100vw breit): am Handy rechnet der Browser sonst bei jedem Lesen erst Stile und Anordnung der ganzen Seite aus, mehrmals je Bild
+{const echt=innerWidth;Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>breit||echt});addEventListener('resize',messeBild);}
 export const sichthoehe=()=>document.documentElement.clientHeight;
 
 /** Abstand von der Unterkante des Bildes bis zur Oberkante der Leiste (nur im Vollbildbereich) */

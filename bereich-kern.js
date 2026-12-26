@@ -16,6 +16,7 @@ import {Kennbild,Schilder} from './technik-schilder.js';
 import {werte,wegKraft} from './technik-stoff.js';
 import {el,knopf,nb} from './technik-ui.js';
 import {fest,FACTS} from './parts.js';
+import {aeusserste,aeussersteDann,luft,dringend} from './fluss.js';
 export {el,knopf,nb,antrieb,wegKraft};
 export const klemm=(x,a=0,b=1)=>x<a?a:x>b?b:x,weich=t=>t*t*(3-2*t),rampe=(x,a,b)=>weich(klemm((x-a)/(b-a)));
 export const ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches,quer=matchMedia('(max-height:480px)'),hoch=matchMedia('(max-width:760px) and (min-height:481px)');
@@ -24,6 +25,12 @@ let blatt=null;
 export const stil=()=>blatt??=Promise.all(['bereich.css','antrieb.css'].map(n=>new Promise(ok=>{const u=new URL(n,import.meta.url).href;if([...document.styleSheets].some(s=>s.href===u))return ok();const l=el('link');l.rel='stylesheet';l.href=u;l.onload=l.onerror=()=>ok();document.head.append(l);})));
 /** einzige Ladefunktion für Text: kern.datei der Seite, sonst fetch */
 const json=async(kern,n)=>{if(kern.datei)return JSON.parse(new TextDecoder().decode(await kern.datei(n,{merken:true})));const r=await fetch(new URL(n,import.meta.url));if(!r.ok)throw new Error(n+' '+r.status);return r.json();};
+
+/** äußerste Punkte eines Netzes am geschlossenen Auto, einmal gerechnet */
+const rand=new WeakMap();
+const zuhause=n=>{const l=n.position.clone();n.position.set(0,0,0);n.updateWorldMatrix(true,true);return()=>{n.position.copy(l);n.updateWorldMatrix(true,true);};};
+function randpunkte(q,m){let L=rand.get(m);if(!L){const z=zuhause(q.node);rand.set(m,L=aeusserste([m]).filter(Boolean));z();}return L;}
+const INNERES=/^(V12-Motor|Ansauganlage|Abgaskrümmer|Transaxle-Getriebe|Antriebswellen)$/;
 
 // ---------------------------------------------------------------- Einmal je Seite: Modelle, Beschriftung, Teile des Autos
 const G=new WeakMap(),Q=new WeakMap();
@@ -53,6 +60,8 @@ async function neu(kern){
   const ruhe=n==='motor'?new Set(['Motorblock','Zylinderköpfe','Laufbuchsen','Hauptlager','Zündkerzen','Steuergehäuse','Ölwanne','Zündspulen','Saugrohr','Ventildeckel']):null;
   const s=new Satz(kern,{scene:w},{stilWerte:stilWerte(true),feste:(name,p)=>ruhe?ruhe.has(p?.userData.gruppe):false}),alt=s.stoffFuer;
   s.stoffFuer=(e,st,schnitt)=>alt.call(s,e,st,schnitt||/^v:/.test(st));for(const e of s.eimer.values())e.satz=n;if(n==='motor')for(let i=1;i<=12;i++)s.gase[i]=gasstoff(THREE);return g.satz[n]=s;})().catch(e=>{delete g.laden[n];throw e;});
+ for(const p of kern.parts)if(INNERES.test(p.name))for(const m of p.meshes)if(!rand.has(m))rand.set(m,(await aeussersteDann(m,()=>zuhause(p.node))).filter(Boolean));
+ g.kenn.vorab().catch(e=>console.warn(e));
  kern.haken.apply.push(()=>{if(g.aktiv)g.haupt.anwenden();});kern.haken.layout.push(()=>{if(g.aktiv)g.haupt.lege();});
  return g;
 }
@@ -72,12 +81,11 @@ function stueck(THREE,k,drin,naht){
 // ---------------------------------------------------------------- Freie Fläche neben der Karte. Unabhängig davon, wie weit die Tafel gerade hereingescrollt ist
 export function freieFlaeche(karte,feld,sichtH){
  const W=document.documentElement.clientWidth,H=sichtH(),k=karte.getBoundingClientRect(),A={l:0,t:0,r:W,b:H};
- if(quer.matches&&karte.classList.contains('ba-kraftweg')){A.l=k.right+26;A.t=6;A.r=W-(W>700?34:8);A.b=H-6;return A;}
+ if(quer.matches&&karte.classList.contains('ba-kraftweg')){A.l=k.right+26;A.t=6;A.r=W-Math.max(W>700?34:8,+document.body.dataset.leiste||0);A.b=H-6;return A;}
  if(quer.matches){feld?.frei(A);A.l=Math.max(A.l,8);A.r=Math.min(A.r,W-8);A.t=karte.classList.contains('info')?6:30;A.b=H-(karte.classList.contains('info')?Math.min(150,karte.querySelector('.ba-kopf').offsetHeight)+10:34);return A;}
  if(hoch.matches){A.t=56;A.b=H-k.height-26;return A;}
- A.l=k.right+W*.02;A.r=W-(W>1100?92:52);A.t=26;A.b=H-26;return A;
+ A.l=k.right+W*.02;A.r=W-(W>1100?92:52);A.t=Math.max(26,+document.body.dataset.leiste||0);A.b=H-26;return A;
 }
-const RUND=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)if(x||y||z)RUND.push([x,y,z]);
 export const sichthoehe=()=>document.documentElement.clientHeight;
 
 // ---------------------------------------------------------------- Kamera: feste Aufnahmen über dem Weg p, dazwischen weich. Dazu ein Versatz von Hand, der beim Weiterscrollen verschwindet
@@ -90,7 +98,7 @@ export function kamerafahrt(kern,{sicht,flaeche,rand=A=>A}){
   L=sicht((A.r-A.l)<(A.b-A.t)*.9,quer.matches).map(q=>{const g=schuss(q,A,q.eng?A:rand(A),vor);vor=g.az;return g;});nahP=null;LK=k;return L;}
  function aufnahme(p,A=flaeche()){const L=sichten(A);let i=0;while(i<L.length-2&&p>L[i+1].p)i++;const a=L[i],b=L[i+1],k=weich(klemm((p-a.p)/(b.p-a.p))),m=(x,y)=>x+(y-x)*k;return mische(a,b,k);}
  const mische=(a,b,k)=>{const m=(x,y)=>x+(y-x)*k,ld=m(a.ld,b.ld);return{az:m(a.az,b.az),el:m(a.el,b.el),ld,d:Math.exp(ld),t:a.t.clone().lerp(b.t,k),fov:m(a.fov??a.f,b.fov??b.f),x:m(a.x,b.x),y:m(a.y,b.y)};};
- return{aufnahme,/** Nahsicht {d,pts,fov} oder null: gleitet hin und zurück */ nah(q){if(q===nah)return;nah=q;nahP=null;vor=jetzt;u=vor&&!ruhig?0:1;kern.wake();},get nahe(){return nah;},neu(){LK='';alt='';nahP=null;},zurueck(){for(const k in soll)soll[k]=hand[k]=0;},daempfe(f){for(const k in soll)soll[k]*=f;},
+ return{aufnahme,/** Nahsicht {d,pts,fov} oder null: gleitet hin und zurück */ nah(q){if(q===nah)return;nah=q;nahP=null;vor=jetzt;u=vor&&!ruhig?0:1;kern.wake();},get nahe(){return nah;},/** nächste Änderung der Fläche weich statt sofort */ gleite(){vor=jetzt;u=vor&&!ruhig?0:1;},neu(){LK='';alt='';nahP=null;},zurueck(){for(const k in soll)soll[k]=hand[k]=0;},daempfe(f){for(const k in soll)soll[k]*=f;},
   zieh(dx,dy=0){soll.az-=dx*.32;soll.el=klemm(soll.el+dy*.22,-40,50);kern.wake();},zoome(f){soll.z=klemm(soll.z+Math.log(f),-1.1,.5);kern.wake();},
   /** je Bild; true, solange sich die Kamera bewegt */
   stelle(p,dt,an=true){const f=ruhig?1:1-Math.exp(-dt*9);for(const k in hand){hand[k]+=(soll[k]-hand[k])*f;if(Math.abs(soll[k]-hand[k])<1e-3)hand[k]=soll[k];}const k=[p,hand.az,hand.el,hand.z].join();if(!an||k===alt&&u>=1)return false;alt=k;if(u<1)u=Math.min(1,u+dt/1.0);
@@ -121,9 +129,9 @@ export async function abschnitt(kern,cfg){
  cfg.start?.(T,dazu);
  // ---------- Laden
  const lade=el('p','ba-lade','Das Modell wird geladen',karte);lade.setAttribute('role','status');let geladen=false,holen=null;
- const hole=()=>holen??=(async()=>{lade.hidden=false;lade.textContent='Das Modell wird geladen';try{await Promise.all(cfg.pakete.map(n=>g.paket(n)));for(const n of cfg.pakete)await vorbereiten(n);geladen=true;lade.hidden=true;stilK='';cfg.oeffnet?.(1);cfg.stelle(0,T);KF.neu();T.neu=3;kern.wake();}
+ const hole=()=>holen??=(async()=>{lade.hidden=false;lade.textContent='Das Modell wird geladen';try{await Promise.all(cfg.pakete.map(n=>g.paket(n)));for(const n of cfg.pakete)await vorbereiten(n);const rest=haupt.bereit(kern.parts.filter(p=>cfg.aussen(p)).flatMap(p=>[[p,'normal',false],[p,cfg.aussen(p),true]]),dringend());if(!dringend())await rest;geladen=true;lade.hidden=true;stilK='';cfg.oeffnet?.(1);cfg.stelle(0,T);KF.neu();T.neu=3;kern.wake();}
   catch(e){console.error(e);holen=null;lade.textContent='Das Modell konnte nicht geladen werden. ';knopf(lade,'Erneut versuchen',hole);}})();
- const vorbereiten=n=>{const s=g.satz[n];return s.fertig??=(async()=>{s.stile(()=>'normal');s.lege(true);await s.bereit();s.front(true);await s.bereit();s.front(false);s.stile(()=>null);})();};
+ const vorbereiten=n=>{const s=g.satz[n];return s.fertig??=s.bereit(dringend());};
  // ---------- Öffnen: Deckel heben ab, eine Schnittfront gibt das Innere frei
  const N=V(1,.10,.34).normalize();
  function oeffne(){
@@ -143,7 +151,7 @@ export async function abschnitt(kern,cfg){
  /** Eckpunkte aller gezeigten Teile: damit füllt das Bauteil die freie Fläche wirklich aus. Vor dem Laden die grobe Kiste ersatz */
  const hk=new Map();T.huelle=(ersatz,nur=()=>true,name='')=>{if(!geladen)return ersatz;if(hk.has(name))return hk.get(name);const P=[],b=new THREE.Box3();cfg.oeffnet?.(1);for(const n of cfg.pakete){const s=g.satz[n];s.wurzel.updateMatrixWorld(true);for(const t of s.teile){if(!cfg.teil(n,t)||!nur(t,n))continue;const q=t.mesh.geometry;if(!q.boundingBox)q.computeBoundingBox();b.copy(q.boundingBox);for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const z of[b.min.z,b.max.z])P.push(V(x,y,z).applyMatrix4(t.mesh.matrixWorld));}}cfg.oeffnet?.(T.s);hk.set(name,P);return P;};
  /** Punkte auf Teilen des geschlossenen Autos */
- T.aussen=(muster,name)=>{if(hk.has(name))return hk.get(name);const P=[];for(const q of kern.parts){if(!muster.test(q.name))continue;const l=q.node.position.clone();q.node.position.set(0,0,0);q.node.updateWorldMatrix(true,true);for(const m of q.meshes){const a=m.geometry.attributes.position,D=RUND.map(()=>-1e9),O=RUND.map(()=>null),v=V();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);for(let k=0;k<26;k++){const n=RUND[k],w=n[0]*v.x+n[1]*v.y+n[2]*v.z;if(w>D[k]){D[k]=w;(O[k]??=V()).copy(v);}}}P.push(...O.filter(Boolean));}q.node.position.copy(l);q.node.updateWorldMatrix(true,true);}hk.set(name,P);return P;};
+ T.aussen=(muster,name)=>{if(hk.has(name))return hk.get(name);const P=[];for(const q of kern.parts){if(!muster.test(q.name))continue;for(const m of q.meshes)P.push(...randpunkte(q,m));}hk.set(name,P);return P;};
  // ---------- Nahsichten: Tasten neben „Teile erklären“; ein gewähltes Teil holt sich selbst näher heran
  let sicht=0;const nahK=()=>karte.classList.toggle('nah',!!KF.nahe);const NB=(cfg.nah||[]).map(([n],i)=>{const b=knopf(K.reihe,n,()=>{if(T.wahl)waehle(null);nimm(i);},{druck:i===0,cls:'ba-nah'});return b;});
  function nimm(i){sicht=i;NB.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));KF.nah(cfg.nah?.[i]?.[1]?.(hochkant())||null);nahK();schilder.reihen=!!cfg.reihen||i>0;schilder.weg();ruhe=0;kern.wake();}
@@ -160,6 +168,7 @@ export async function abschnitt(kern,cfg){
  const kp=V();let kq=0,ruhe=0,standA=-1;
  function takt(dt,now){
   if(!an)return false;const sz=soll();let neu=false;if(T.s!==sz){const v=ruhig?9:dt*1.5;T.s=Math.abs(sz-T.s)<=v?sz:T.s+Math.sign(sz-T.s)*v;neu=true;}
+  if(kern.fuehrt)selbst=false;      // in der Rundfahrt startet fuehrung.js den Motor sichtbar mit der Taste
   if(selbst&&geladen&&T.s>(cfg.selbstAb??.6)&&!antrieb.laeuft&&!antrieb.startet&&cfg.selbst&&!ruhig){selbst=false;antrieb.start(true);}
   antrieb.takt(dt,now);const lief=antrieb.stand!==standA;standA=antrieb.stand;if(pausiert){standA=-1;return false;}stile();KF.stelle(T.p,dt,bereich.kamera);
   if(geladen&&(lief||neu||T.neu>0)){cfg.stelle(dt,T);for(const n of cfg.pakete)g.satz[n].lege(neu||T.neu>0);if(T.neu>0)T.neu--;neu=true;}
@@ -177,7 +186,7 @@ export async function abschnitt(kern,cfg){
    if(!feld){feld=bedienfeld(steuer,cfg.feld);}schilder.liste=cfg.schilder.map(([n,k])=>({n,k}));schilder.an=true;schilder.reihen=!!cfg.reihen;stilK='';T.neu=3;hole();passt();},
   aus(){if(!an)return;an=false;pausiert=false;g.aktiv=null;if(T.wahl)waehle(null);feld?.weg();feld=null;for(const n in g.satz)g.satz[n].stile(()=>null);schilder.aus();schilder.box.classList.remove('da');haupt.loesen();stilK='';phase='';cfg.aus?.();KF.zurueck();if(sicht)nimm(0);if(karte.classList.contains('allein'))karte.hidden=true;kern.wake();},
   setze(p){p=klemm(p);if(p===T.p)return;const d=Math.abs(p-T.p);T.p=p;KF.daempfe(Math.exp(-d*7));if(p<.42){if(T.wahl)waehle(null);if(sicht)nimm(0);}else if(d>.035&&(sicht||T.wahl)&&!ruhig){if(T.wahl)waehle(null);}kern.wake();},
-  hole,get bereit(){return geladen;},get p(){return T.p;},zeigt:p=>haupt.stil.get(p)?'normal':'aus',tipp,passt,flaeche,aufnahme:KF.aufnahme,zieh:KF.zieh,zoome:KF.zoome,
+  hole,get bereit(){return geladen;},get p(){return T.p;},zeigt:p=>haupt.stil.get(p)?'normal':'aus',tipp,passt,flaeche,aufnahme:KF.aufnahme,zieh:KF.zieh,zoome:KF.zoome,gleite:KF.gleite,
   taste(e){if(e.key==='Escape'&&T.wahl){waehle(null);return true;}return false;}};
  return bereich;
 }

@@ -53,6 +53,7 @@ export function anzeigen(kern,liste,bord){
  let warte=0;
  return{L,allein,
   an(){for(const l of L){l.alt='';for(const m of l.netze)m.userData.mat=m.material=m.userData.neu;}},aus(){for(const l of L)for(const m of l.netze)m.userData.mat=m.material=m.userData.uralt;},
-  takt(dt){warte-=dt;if(warte>0)return false;warte=.1;let neu=false;for(const l of L){const k=schluessel(l);if(k===l.alt)continue;l.alt=k;l.c.fillStyle='#04060a';l.c.fillRect(0,0,l.W,l.H);male[l.rolle](l,k!=='aus');l.tex.needsUpdate=true;neu=true;}return neu;},
+  takt(dt){warte-=dt;if(warte>0)return false;warte=.1;let neu=false;for(const l of L){const k=schluessel(l);if(k===l.alt)continue;if(neu){warte=0;break;}      // je Bild nur eine Anzeige malen
+   l.alt=k;l.c.fillStyle='#04060a';l.c.fillRect(0,0,l.W,l.H);male[l.rolle](l,k!=='aus');l.tex.needsUpdate=true;neu=true;}return neu;},
   text:id=>L.find(l=>l.e.id===id)?.alt};
 }

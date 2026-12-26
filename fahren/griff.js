@@ -15,6 +15,8 @@ export function greifer(kern,liste,{canvas}){
  const S=new THREE.Vector3(),W=new THREE.Vector3(),P=new THREE.Vector3(),AX=new THREE.Vector3(),ray=new THREE.Raycaster(),nd=new THREE.Vector2();
  const px=(v,z)=>{z.copy(v).project(camera);z.x=(z.x+1)/2*innerWidth;z.y=(1-z.y)/2*innerHeight;return z;};
  return{
+  /** Netz eines Umbauteils: verdeckt wie die Serie und gehört zu Eintrag i-1 der Liste (0 = zu keinem) */
+  dazu(m,i){m.onBeforeRender=vor;if(!NICHT.test(m.userData.mat.name))m.layers.enable(G);m.userData.griff=i||undefined;},
   finde(x,y,finger){const r=finger?21:3;camera.updateMatrixWorld();bild(x,y,r);kern.renderer.readRenderTargetPixels(rt,0,0,N,N,puf);return werte(r);},
   wartet:false,
   async schwebe(x,y){if(this.wartet)return undefined;this.wartet=true;try{camera.updateMatrixWorld();bild(x,y,3);await kern.renderer.readRenderTargetPixelsAsync(rt,0,0,N,N,puf);return werte(3);}catch{return null;}finally{this.wartet=false;}},

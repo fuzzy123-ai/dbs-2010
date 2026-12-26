@@ -2,14 +2,13 @@
 // Bereiche (technik.js, fahren.js) bekommen kern und liefern start(kern) -> {karte,an(ziel),aus(),zeigt(teil),tipp,taste,passt}, Beschreibung am Ende.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {studioEnvironment} from './studio.js';
 import {convert,hook,ghost,shared} from './materials.js';
 import {GROUPS} from './parts.js';
 import {funktionen} from './funktion.js';
 import {datei} from './laden.js';
 import {$,app,calm,say,dockH,messeBild} from './app.js';
+import {zerlege,aeusserste,luft,waerme,sparsam} from './fluss.js';
 
 const canvas=$('view');
 let renderer=null;
@@ -45,10 +44,7 @@ function free(){
 }
 const hull=[];                                         // {p Teil, v äußerste Eckpunkte im zusammengesetzten Auto}
 function shell(){                                      // je Teil die äußersten Punkte in 26 Richtungen, das reicht für den Ausschnitt
- const N=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)if(x||y||z)N.push([x,y,z]);const v=new THREE.Vector3();
- for(const p of parts){p.node.updateWorldMatrix(true,true);const best=N.map(()=>-1e9),at=N.map(()=>null);p.box=new THREE.Box3();
-  for(const m of p.meshes){const q=m.geometry.attributes.position,st=Math.max(1,Math.floor(q.count/900));for(let i=0;i<q.count;i+=st){v.fromBufferAttribute(q,i).applyMatrix4(m.matrixWorld);for(let k=0;k<26;k++){const d=N[k][0]*v.x+N[k][1]*v.y+N[k][2]*v.z;if(d>best[k]){best[k]=d;at[k]=v.clone();}}}}
-  const L=at.filter(Boolean);for(const e of L)p.box.expandByPoint(e);p.mitte=p.box.getCenter(new THREE.Vector3());hull.push({p,v:L});}
+ for(const p of parts){p.node.updateWorldMatrix(true,true);p.box=new THREE.Box3();const L=aeusserste(p.meshes,n=>Math.max(1,Math.floor(n/900))).filter(Boolean);for(const e of L)p.box.expandByPoint(e);p.mitte=p.box.getCenter(new THREE.Vector3());hull.push({p,v:L});}
  for(const m of panes){m.geometry.computeBoundingSphere();m.userData.mid=m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);}
 }
 export const anteil=(p,t)=>ease(Math.min(1,Math.max(0,(t-p.w[0])/(p.w[1]-p.w[0]))));      // wie weit dieses Teil bei Explosionsgrad t schon weg ist
@@ -57,7 +53,7 @@ export function pose(dir,fov,floor=0,A=area,pts=null,o={}){
  const f=dir.clone().normalize().negate(),r=new THREE.Vector3().crossVectors(f,camera.up).normalize(),u=new THREE.Vector3().crossVectors(r,f),px=Math.tan(fov*Math.PI/360)*2/innerHeight;
  const w=A.r-A.l,h=A.b-A.t,rd=o.rand??.035,tx=px*(w/2-Math.max(10,w*rd)),ty=px*(h/2-Math.max(10,h*rd)),v=new THREE.Vector3();let l=-1e9,q=-1e9,ob=-1e9,n=-1e9,z0=1e9,z1=-1e9;
  for(const{p,v:list}of pts?[{p:null,v:pts}]:hull){if(p&&(o.nur?!o.nur(p):state.only&&p.name!==state.only))continue;const k=p?anteil(p,o.t??state.t):0;
-  for(const e of list){if(p)v.copy(p.e).multiplyScalar(k).add(e);else v.copy(e);const x=v.dot(r),y=v.dot(u),z=v.dot(f);q=Math.max(q,x-tx*z);l=Math.max(l,-x-tx*z);ob=Math.max(ob,y-ty*z);n=Math.max(n,-y-ty*z);z0=Math.min(z0,z);z1=Math.max(z1,z);}}
+  for(const e of list){if(p){v.copy(p.e).multiplyScalar(k).add(e);if(p.ul)v.add(p.ul);}else v.copy(e);const x=v.dot(r),y=v.dot(u),z=v.dot(f);q=Math.max(q,x-tx*z);l=Math.max(l,-x-tx*z);ob=Math.max(ob,y-ty*z);n=Math.max(n,-y-ty*z);z0=Math.min(z0,z);z1=Math.max(z1,z);}}
  const mid=(z0+z1)/2,cz=Math.min(-(q+l)/2/tx,-(ob+n)/2/ty,mid-floor,z0-.15),d=mid-cz;
  return{d,t:new THREE.Vector3().addScaledVector(r,(q-l)/2).addScaledVector(u,(ob-n)/2).addScaledVector(f,mid)};
 }
@@ -76,12 +72,13 @@ export function init(){
  if(renderer)return;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
  catch(e){throw Object.assign(e,{text:'3D ist hier nicht verfügbar: Der Browser stellt kein WebGL bereit.'});}
  renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1.5;const light=()=>{scene.environment=studioEnvironment(renderer,512);};light();
+ renderer.debug.checkShaderErrors=/[?&]pruefen/.test(location.search);      // das Protokoll jedes Programms abzufragen hält das Bild bei der ersten Benutzung an; zum Suchen von Fehlern ?pruefen an die Adresse hängen
  // Handys nehmen einer Seite im Hintergrund den Grafikspeicher weg: danach Spiegelungen neu rechnen und neu zeichnen
  let gone=0;canvas.addEventListener('webglcontextlost',()=>{say('Das 3D-Bild wird wiederhergestellt.');clearTimeout(gone);gone=setTimeout(()=>say('Der Browser hat das 3D-Bild beendet. Bitte die Seite neu laden.'),8000);});
  canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(gone);say('');light();wake();});
 }
 export async function build(data){
- await MeshoptDecoder.ready;const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);assemble(await loader.parseAsync(data,''));
+ assemble(await zerlege(data,true));
 }
 function assemble(gltf){
  const cache=new Map();car=gltf.scene;
@@ -90,14 +87,14 @@ function assemble(gltf){
  });
  for(const p of parts)p.node.traverse(m=>{if(!m.isMesh)return;const s=m.material;if(!cache.has(s))cache.set(s,convert(s));m.material=cache.get(s);m.userData.mat=m.material;m.userData.part=p;p.meshes.push(m);
   if(m.material.userData.kind==='glass'){m.renderOrder=m.userData.order=/scheibe/.test(p.name)?3:2;panes.push(m);}});
- scene.add(car);shell();fkt=funktionen(THREE,car,parts);
+ scene.add(car);sparsam(car);shell();fkt=funktionen(THREE,car,parts);
  const tex=new THREE.TextureLoader().load(new URL('shadow.png',import.meta.url).href,wake);tex.colorSpace=THREE.NoColorSpace;
  shadow=new THREE.Mesh(new THREE.PlaneGeometry(6,3),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,color:0}));shadow.rotation.x=-Math.PI/2;shadow.position.set(2.35,.001,0);shadow.renderOrder=-1;scene.add(shadow);
 }
 
 // ---------- Lage und Sichtbarkeit
 export function layout(){
- for(const p of parts){const l=p.node.userData.lage??=new THREE.Vector3();buehne.lage(p,l);p.node.position.copy(l);}fkt?.lege();
+ for(const p of parts){const l=p.node.userData.lage??=new THREE.Vector3();buehne.lage(p,l);kern.umbauLage?.(p,l);p.node.position.copy(l);}fkt?.lege();if(shadow){const l=kern.umbau?.lage;shadow.position.y=.001-(l?.cockpit?l.hub:0);}
  if(buehne.zeigtBereich)for(const f of haken.layout)f();buehne.nachLage?.();wake();
 }
 export function apply(){
@@ -113,8 +110,7 @@ function wegStoff(b,k){
  m.customProgramCacheKey=()=>art+'-weg';wegCache.set(n,m);return m;
 }
 /** Programme zum Auflösen vorab übersetzen, damit der Übergang nicht ruckt */
-export async function vorbereiten(k,nur){const alt=[];for(const p of parts)if(nur(p))for(const m of p.meshes){alt.push([m,m.material]);m.material=wegStoff(m.userData.mat,k);}
- const p=renderer.compileAsync(scene,camera).catch(()=>{});for(const[m,a]of alt)m.material=a;await p;}
+export async function vorbereiten(k,nur){const L=[];for(const p of parts)if(nur(p))for(const m of p.meshes){await luft();L.push([m,m.userData.mat],[m,wegStoff(m.userData.mat,k)]);}await waerme(kern,L,true);}
 export function setT(t){t=Math.min(1,Math.max(0,t));if(t===state.t)return false;state.t=t;return true;}
 
 // ---------- Bild
@@ -129,10 +125,11 @@ let buf='';export function resize(){
  messeBild();if(!renderer)return;const w=innerWidth,h=innerHeight,b=[w,h,ratio].join();if(b!==buf){buf=b;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);}      // leert das Bild, darum nur bei neuer Größe
  camera.aspect=w/h;area=free();if(app.tief){aim(1);if(car)bereich?.passt?.(true);}camera.updateProjectionMatrix();wake();
 }
-const eye=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+const eye=new THREE.Vector3(),V1=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
 function studio(){                                       // Licht und Reihenfolge der Scheiben je Bild
  // Von oben läge die Deckenleuchte als weiße Fläche auf Haube und Dach. Je steiler der Blick, desto weiter rückt sie zur Seite: der Lack bleibt dunkel, die Kante bekommt den Glanz.
  const s=Math.min(1,Math.max(0,(look().normalize().y-.72)/.22)),k=ease(s),w=app.tief?0:buehne.drehung*Math.PI/180;scene.environmentRotation.set(k*.52,w,0);key.position.set(-3,6-2.5*k,4+4*k).applyAxisAngle(Y,w);
+ if(bereich?.vonUnten){const u=ease(Math.min(1,Math.max(0,(.02-look().normalize().y)/.30))),q=look().normalize();scene.environmentRotation.x+=u*Math.PI*.92;key.position.lerp(V1.set(q.x*3+1,-5,q.z*3+1.5),u);key.intensity=1.1+1.5*u;}else if(key.intensity!==1.1)key.intensity=1.1;      // Werkstatt: unter dem Auto liegt das Licht unten
  const apart=state.t>0;if(apart)camera.getWorldPosition(eye);for(const m of panes){m.renderOrder=m.userData.vorn?52:apart?3-Math.min(.9,m.userData.mid.distanceTo(eye.clone().sub(m.userData.part.node.position))*.01):m.userData.order;}
 }
 let last=0,slow=0,looping=false;
@@ -153,7 +150,7 @@ function loop(now){
  if(Math.abs(shared.uTint.value-tint)>.001){shared.uTint.value=tint;wake();}
  if(Math.abs(want-open)>.002){open+=(want-open)*Math.min(1,dt*6);shared.uOpen.value=open;wake();}
  if(shared.uBack.value!==back){const v=shared.uBack.value+Math.sign(back-shared.uBack.value)*(calm?1:dt*4);shared.uBack.value=Math.min(1,Math.max(0,v));wake();}
- if(shadow&&!(buehne.zeigtBereich||tief)){const o=.92*(1-Math.min(1,T*2.2))*buehne.schatten;if(shadow.material.opacity!==o){shadow.material.opacity=o;wake();}shadow.visible=o>.004;}else if(shadow&&shadow.material.opacity!==.92){shadow.material.opacity=.92;wake();}
+ if(shadow&&!(buehne.zeigtBereich||tief)){const o=.92*(1-Math.min(1,T*2.2))*buehne.schatten;if(shadow.material.opacity!==o){shadow.material.opacity=o;wake();}shadow.visible=o>.004;}else if(shadow){const o=.92*(bereich?.schatten??1);if(shadow.material.opacity!==o){shadow.material.opacity=o;wake();}if(bereich?.schatten!=null)shadow.visible=o>.004;}
  if(dirty>0&&dt>.045&&++slow>14&&ratio>1){ratio=Math.max(1,ratio*.8);slow=0;resize();}else if(dt<.03)slow=0;                 // langsames Gerät: Auflösung senken, vor dem Zeichnen, damit kein leeres Bild aufblitzt
  if(dirty>0){const d=camera.position.distanceTo(controls.target),near=Math.min(.4,Math.max(.05,Math.min(d,buehne.nah||1e9)*.03));if(Math.abs(near-camera.near)>.01){camera.near=near;camera.updateProjectionMatrix();}studio();renderer.render(scene,camera);for(const f of haken.bild)sicher(f);dirty--;bilder++;}
 }
@@ -178,17 +175,27 @@ controls.addEventListener('change',wake);
 //  zeigt    'aus' | 'geist' | 'normal' je Hauptteil            tipp    Antippen im Bild      taste(e)  Tasten
 //  passt    Kamera nach neuer freier Fläche selbst nachführen
 // Solange die Seite scrollt, bestimmt seite.js die Kamera: kern.glide() wird dann nur als Wunsch weitergereicht (buehne.glide).
-let bereich=null,name='',lauf=0,fkt=null;const module={};export const haken={takt:[],layout:[],apply:[],bild:[]};
+let bereich=null,name='',lauf=0,fkt=null;const module={};export const haken={takt:[],layout:[],apply:[],bild:[],stoff:[],umbau:[]};      // stoff(b): Farbe oder Oberfläche von b hat sich geändert, umbau(liste): andere Teile am Auto
 export const kern={THREE,scene,camera,controls,parts,state,shared,haken,ease,convert,hook,ghost,free,pose,glide,look,apply,layout,settle,wake,lens,setT(t){setT(t);layout();},go(){},select(){},stopSpin(){},frei(){},
  get funktion(){return fkt;},stelle:(id,v,seite)=>fkt.stelle(id,v,seite),      // Schalter, Türen, Räder: siehe funktion.js
+ // Umbauten (umbau.js): Scheiben an- und abmelden, geänderte Stoffe auch im Überblenden erneuern, äußerste Punkte für den Bildausschnitt
+ scheibe(L,an){for(const m of L){const i=panes.indexOf(m);if(!an){if(i>=0)panes.splice(i,1);continue;}if(i>=0||m.userData.mat.userData.kind!=='glass')continue;m.geometry.computeBoundingSphere();m.updateWorldMatrix(true,false);m.userData.mid=m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld).sub(m.userData.part.node.position);m.renderOrder=m.userData.order??=3;panes.push(m);}},
+ /** Farbe und Oberfläche von b auf eine abgeleitete Fassung übertragen */
+ gleiche(m,b){m.color.copy(b.color);for(const k of['metalness','roughness','clearcoat','clearcoatRoughness','specularIntensity','opacity'])if(b[k]!=null)m[k]=b[k];},
+ stoffNeu(b){for(const[n,m]of wegCache)if(n.startsWith(b.uuid)){kern.gleiche(m,b);if(b.emissive)m.emissive.copy(b.emissive);}for(const f of haken.stoff)f(b);wake();},
+ /** äußerste Punkte der Umbauteile {p,netze}; Maße der betroffenen Bauteile für Kamera und Infobox neu */
+ huelle(L){const alt=new Set();for(let i=hull.length;i--;)if(hull[i].umbau){alt.add(hull[i].p);hull.splice(i,1);}
+  const q=new THREE.Box3(),M=new THREE.Matrix4(),kiste=(p,netze)=>{const b=new THREE.Box3();for(const m of netze){m.geometry.boundingBox||m.geometry.computeBoundingBox();M.identity();for(let n=m;n&&n!==p.node;n=n.parent){n.updateMatrix();M.premultiply(n.matrix);}b.union(q.copy(m.geometry.boundingBox).applyMatrix4(M));}return b;};
+  for(const{p,netze}of L){const b=kiste(p,netze);if(b.isEmpty())continue;alt.add(p);const v=[];for(let i=0;i<8;i++)v.push(new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));hull.push({p,v,umbau:true});}
+  for(const p of parts){if(!alt.has(p)&&!p.umgebaut)continue;p.box0??=p.box;const um=p.meshes.some(m=>m.userData.umbau),b=um?kiste(p,p.meshes):p.box0;p.umgebaut=um;p.box=b.isEmpty()?p.box0:b;p.mitte=p.box.getCenter(new THREE.Vector3());}},
  get renderer(){return renderer;},get car(){return car;},get area(){return app.tief?area:buehne.flaeche();},get fliegt(){return fly;},
- datei,async glb(url,melde){const b=await datei(url,{melde});await MeshoptDecoder.ready;const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return l.parseAsync(b,'');}};
+ datei,async glb(url,melde){return zerlege(await datei(url,{melde}));}};
 export const derBereich=()=>bereich,bereichName=()=>name;
 /** Modul laden, ohne es zu zeigen */
 // Technik hängt Hilfsnetze (userData.tiefe) an die Teile. Startet ein anderer Bereich erst danach, soll er nur die echten Netze finden.
 const ohneHilfsnetze=async f=>{const L=[];for(const p of parts)for(const m of p.meshes){const t=m.userData.tiefe;if(t?.parent===m){m.remove(t);L.push([m,t]);}}try{return await f();}finally{for(const[m,t]of L)m.add(t);}};
 const reihen={};      // Reihen, die ein Bereich beim Start in #feld gelegt hat: jeder bekommt beim Einschalten seine eigenen zurück
-export const hole=n=>module[n]??=(async()=>{const m=await import(`./${n}.js`),F=$('feld'),alt=new Set(F.children),b=await ohneHilfsnetze(()=>m.start(kern));reihen[n]=[...F.children].filter(e=>!alt.has(e));return b;})().catch(e=>{delete module[n];throw e;});
+export const hole=n=>module[n]??=(async()=>{const m=await import(`./${n}.js`),F=$('feld'),alt=new Set(F.children),b=await(kern.umbau?.alsSerie??(f=>f()))(()=>ohneHilfsnetze(()=>m.start(kern)));reihen[n]=[...F.children].filter(e=>!alt.has(e));return b;})().catch(e=>{delete module[n];throw e;});
 /** Bereich einschalten; liefert ihn oder null, wenn inzwischen etwas anderes gewählt wurde */
 export async function bereichAn(n,ziel){
  const nr=++lauf;if(bereich&&name!==n)raeume();const b=await hole(n);if(nr!==lauf)return null;if(bereich!==b)$('feld').replaceChildren(...reihen[n]||[]);bereich=b;name=n;b.an(ziel);return b;}

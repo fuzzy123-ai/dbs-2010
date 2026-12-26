@@ -11,7 +11,10 @@
 <link rel="preload" href="fremd/schrift/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="schrift.css">
 <link rel="stylesheet" href="seite.css">
+<link rel="stylesheet" href="rollen.css">
+<link rel="stylesheet" href="werkstatt.css">
 <script type="importmap">{"imports":{"three":"./fremd/three/three.module.js","three/addons/":"./fremd/three/addons/"}}</script>
+<link rel="stylesheet" href="fuehrung.css">
 </head>
 <body>
 <a class="sprung" href="#animation">Direkt zum Bedienen springen</a>
@@ -20,14 +23,15 @@
 
 <header id="kopf"><a href="#start" class="name">DBS 2010</a><button id="wege-auf" aria-expanded="false" aria-controls="wege"><span class="nur-vorlesen">Abschnitte, gerade: </span><span id="wo">Start</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></header>
 <nav id="wege" aria-label="Abschnitte"><ol>
-<li><a href="#start"><span>Start</span></a></li><li><a href="#drehung"><span>Rundgang</span></a></li><li><a href="#animation"><span>Bedienen</span></a></li><li><a href="#explosion"><span>Explosion</span></a></li><li><a href="#teile"><span>Einzelteile</span></a></li><li><a href="#motor"><span>Motor</span></a></li><li><a href="#getriebe"><span>Getriebe</span></a></li><li><a href="#kraftweg"><span>Kraftweg</span></a></li><li><a href="#systeme"><span>Systeme</span></a></li><li><a href="#schluss"><span>Schluss</span></a></li>
+<li><a href="#start"><span>Start</span></a></li><li><a href="#drehung"><span>Rundgang</span></a></li><li><a href="#animation"><span>Bedienen</span></a></li><li><a href="#explosion"><span>Explosion</span></a></li><li><a href="#teile"><span>Einzelteile</span></a></li><li><a href="#motor"><span>Motor</span></a></li><li><a href="#getriebe"><span>Getriebe</span></a></li><li><a href="#kraftweg"><span>Kraftweg</span></a></li><li><a href="#systeme"><span>Systeme</span></a></li><li><a href="#schluss"><span>Werkstatt</span></a></li>
 </ol></nav>
 
 <main id="inhalt">
 <section id="start" aria-labelledby="h-start"><div class="halt"><div class="tafel">
  <h1 id="h-start">DBS 2010</h1>
  <p>Ein Sportwagen als Lernmodell im Maßstab 1:1. Zum Öffnen, Zerlegen und Einsteigen.</p>
- <a class="weiter" href="#drehung">Scrollen<svg viewBox="0 0 14 22" width="14" height="22" aria-hidden="true"><path d="M7 1v18M1.5 14L7 20l5.5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+ <div class="beginn"><button class="haupt" id="rundfahrt" type="button"><svg viewBox="0 0 14 16" width="14" height="16" aria-hidden="true"><path d="M1.5 1.2v13.6L13 8z" fill="currentColor"/></svg>Rundfahrt abspielen</button>
+ <a class="weiter" href="#drehung">Scrollen<svg viewBox="0 0 14 22" width="14" height="22" aria-hidden="true"><path d="M7 1v18M1.5 14L7 20l5.5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
  <div id="laden" role="status"><i></i><span id="laden-text">Das Auto wird geladen</span></div>
 </div></div></section>
 
@@ -71,9 +75,10 @@
 </div></div></section>
 
 <section id="schluss" aria-labelledby="h-schluss"><div class="halt"><div class="tafel">
- <h2 id="h-schluss">Wieder in einem Stück</h2>
- <div class="leiste"><a class="haupt" href="#start">Noch einmal von vorn</a><button id="einsteigen2">Einsteigen</button></div>
- <p class="klein">Privates Lernmodell, kein Angebot des Herstellers. Form und Maße sind nach Fotos und technischen Daten nachgebaut. Das Innere von Motor, Getriebe und Systemen ist vereinfacht, Drehzahlen und Momente sind gerechnet, die Bewegung läuft in Zeitlupe. <a href="LIZENZEN.txt">Lizenzen der verwendeten Bausteine</a></p>
+ <h2 id="h-schluss">Werkstatt</h2>
+ <div id="ws-tafel"></div>
+ <div id="ws-mehr"><div class="leiste"><a class="haupt" href="#start">Noch einmal von vorn</a><button id="einsteigen2">Einsteigen</button></div>
+ <p class="klein">Privates Lernmodell, kein Angebot des Herstellers. Form und Maße sind nach Fotos und technischen Daten nachgebaut. Das Innere von Motor, Getriebe und Systemen ist vereinfacht, Drehzahlen und Momente sind gerechnet, die Bewegung läuft in Zeitlupe. <a href="LIZENZEN.txt">Lizenzen der verwendeten Bausteine</a></p></div>
 </div></div></section>
 </main>
 

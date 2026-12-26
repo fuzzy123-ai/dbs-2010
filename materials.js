@@ -17,8 +17,8 @@ clearcoatSpecularIndirect*=mix(so,1.,.25);clearcoatSpecularDirect*=so;
 const FLAKE=`{ // Flakes: Zellgroesse folgt der Pixelgroesse, damit nichts flimmert
 float px=max(length(fwidth(vObj)),1e-6);float cell=max(.0007,px*1.5);float lv=log2(cell/.0007);float a=floor(lv),b=lv-a;
 vec3 n1=h33(floor(vObj/(.0007*exp2(a)))+7.)-.5,n2=h33(floor(vObj/(.0007*exp2(a+1.)))+7.)-.5;vec3 fl=mix(n1,n2,b);
-normal=normalize(normal+fl*mix(.15,.012,saturate(lv/2.)));
-float nv=saturate(dot(nonPerturbedNormal,normalize(vViewPosition)));diffuseColor.rgb*=mix(.55,1.55,smoothstep(.10,1.,nv));}`;
+normal=normalize(normal+fl*uLack.x*mix(.15,.012,saturate(lv/2.)));
+float nv=saturate(dot(nonPerturbedNormal,normalize(vViewPosition)));diffuseColor.rgb*=mix(uLack.y,uLack.z,smoothstep(.10,1.,nv));}`;      // uLack: Flimmern, Helligkeit im flachen und im senkrechten Blick; je Lackwirkung anders (umbau.js)
 // ---------- Oberflaechen: h = Hoehe 0..1, S = Koernung (m), K = Staerke, V = Farbschwankung
 const NOISE=`float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);return mix(mix(mix(h13(i),h13(i+e.yxx),f.x),mix(h13(i+e.xyx),h13(i+e.yyx),f.x),f.y),mix(mix(h13(i+e.xxy),h13(i+e.yxy),f.x),mix(h13(i+e.xyy),h13(i+e.yyy),f.x),f.y),f.z);}
@@ -47,12 +47,12 @@ export function hook(mat,kind){
     s.vertexShader='attribute float _ao;centroid varying float vAO;varying vec3 vObj;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=_ao;vObj=mat3(modelMatrix)*position;');
     let f=head+s.fragmentShader.replace('#include <aomap_fragment>',AO);
     if(surf)f=f.replace('void main() {',surf.fn+'void main() {').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+surf.code);
-    if(kind==='paint')f=f.replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n'+FLAKE);
+    if(kind==='paint'){s.uniforms.uLack=mat.userData.lack;f=f.replace('void main() {','uniform vec3 uLack;void main() {').replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n'+FLAKE);}
     if(kind==='glass')f=f.replace('void main() {','uniform float uBack,uTint;void main() {').replace('#include <opaque_fragment>','outgoingLight+=vec3(.010,.013,.014)*uTint;diffuseColor.a=clamp(max(diffuseColor.a,.72*uTint)+dot(totalSpecular,vec3(.45)),0.,1.)*(gl_FrontFacing?1.:uBack);\n#include <opaque_fragment>');
     if(kind==='frit')f=f.replace('void main() {','uniform float uBack;void main() {if(!gl_FrontFacing&&uBack<.5)discard;');                                  // schwarzer Scheibenrand
     s.fragmentShader=f;
   };
-  mat.customProgramCacheKey=()=>'dbs-'+kind;mat.userData.kind=kind;return mat;
+  if(kind==='paint')mat.userData.lack??={value:new THREE.Vector3(1,.55,1.55)};mat.customProgramCacheKey=()=>'dbs-'+kind;mat.userData.kind=kind;return mat;
 }
 const P=o=>new THREE.MeshPhysicalMaterial(o);
 // Scheiben und Linsen haben im Modell nur eine Seite. Beide zeichnen, aber in einem Durchgang: feste Reihenfolge, nichts springt.

@@ -10,6 +10,7 @@ body::before{content:"";position:fixed;inset:0;height:100vh;height:100lvh;z-inde
 .sprung{position:fixed;left:16px;top:-60px;z-index:9;padding:12px 18px;border-radius:9px;background:var(--on);color:var(--onink)}.sprung:focus{top:12px}
 #mass{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
 canvas#view{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:0;display:block;touch-action:pan-y;cursor:grab;outline-offset:-4px;opacity:0;-webkit-user-select:none;user-select:none}
+@property --bild{syntax:'<number>';inherits:false;initial-value:1}
 body.da canvas#view{opacity:var(--bild,1)}
 /* Nahansichten laufen vor dem Text ins Dunkle aus */
 body:not(.tief)[data-ab=systeme] canvas#view{-webkit-mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22));mask-image:linear-gradient(to right,#0000 calc(var(--rand) + var(--spalte)*.62),#000 calc(var(--rand) + var(--spalte)*1.22))}

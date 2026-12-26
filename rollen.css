@@ -1,0 +1,41 @@
+/* Scrollgefühl (rollen.js): bewegte Tafeln, Hinweis an der Kante. Farben und Schrift aus seite.css */
+main{padding-bottom:calc(100lvh - 100svh)}      /* mit eingefahrener Adressleiste ist das Fenster höher: die letzte Seite bleibt trotzdem erreichbar */
+/* Solange sich etwas bewegt, stehen alle Tafeln fest im Fenster und werden nur vom Skript verschoben, im selben Bild wie das Auto. In Ruhe liegen sie an ihrem Platz auf der Seite, damit Suche und Sprünge des Browsers sie finden. */
+html.rollt .halt{position:fixed;left:0;right:0}
+html.rollt .tafel.fort:not(:focus-within){visibility:hidden}
+/* Überschrift zuerst, der Rest folgt mit kurzem Abstand */
+.folgt :is(.ba-text,.ba-wechsel,.ba-leistung,.ba>:not(.ba-kopf)),.folgt>:not(h1,h2,.satz,.ba),.folgt .satz>:not(h2){opacity:var(--na,1);translate:0 var(--ns,0px)}
+
+/* Wechselt die Szene im Dunkeln, geht die Beschriftung im selben Bild mit und nicht mit eigener Verzögerung hinterher */
+html.schnitt .schilder{transition:none}
+/* Kulisse und Pedale: auf der Seite scrollt ein Wisch auch dort, erst Halten oder der Griff an den Knauf bedient (antrieb-feld.js) */
+body:not(.tief) :is(.bf-mulde,.bf-kulisse){touch-action:pan-y}
+
+/* Was als Nächstes kommt: am Ende jeder Seite, die Linie füllt sich beim Ziehen. Auf der Startseite übernimmt das „Scrollen“ */
+#kante{position:fixed;z-index:2;right:var(--rand);bottom:clamp(20px,4.4svh,44px);min-height:44px;padding:0 0 2px;border:0;border-radius:4px;font-weight:500;font-size:16px;text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+#kante span,#kante-oben span{display:block;padding-bottom:7px}
+#kante i,#kante-oben i{display:block;height:2px;border-radius:1px;background:linear-gradient(var(--ink),var(--ink)) 0/calc(var(--zug,0)*100%) 100% no-repeat #ffffff38}
+#kante-oben{position:fixed;z-index:2;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);padding-top:10px;font-weight:500;font-size:16px;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+#start .weiter{background:linear-gradient(var(--ink),var(--ink)) 0 100%/calc(var(--zug,0)*100%) 2px no-repeat}
+body.tief :is(#kante,#kante-oben){display:none}
+
+/* Handy hoch: die Seite hebt sich am Ende um 36 px, der Hinweis steht darunter */
+@media(max-width:760px) and (min-height:481px){
+ .tafel .ba::before{bottom:-280px}      /* hebt sich die Karte, reicht ihr dunkler Grund weiter bis zum Bildrand */
+ #kante{left:50%;right:auto;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) - 12px);min-width:132px;font-size:15px}
+ #kante-oben{top:calc(max(8px,env(safe-area-inset-top)) + 40px);font-size:15px}
+}
+@media(max-width:760px) and (min-height:481px) and (max-height:640px){#kante-oben{top:calc(max(8px,env(safe-area-inset-top)) + 20px)}}
+/* Handy quer */
+@media(max-height:480px){
+ #wege a{width:32px}#wege span{flex:none;white-space:nowrap;pointer-events:none}      /* die unsichtbaren Namen lagen über dem halben Gaspedal: ein Tipp dort sprang auf eine andere Seite */
+ #kante{right:92px;bottom:2px;font-size:14.5px}
+ /* Motor und Getriebe: rechts steht das Gaspedal, der Hinweis kommt unten in die Mitte und die Legende tritt dafür zurück */
+ #kante:is([data-ab=motor],[data-ab=getriebe]){right:50%;transform:translateX(50%)}
+ :is(.ba-motor,.ba-getriebe) .ba-dazu{transition:opacity .2s}
+ body.an-kante :is(#motor,#getriebe) .ba-dazu{opacity:0}
+ body:has(#motor .ba.info) #kante[data-ab=motor],body:has(#getriebe .ba.info) #kante[data-ab=getriebe]{display:none}
+ /* Kraftweg: links neben der Beschriftung am Reifen */
+ #kante[data-ab=kraftweg]{right:max(244px,31vw)}
+ #kante-oben{top:0;padding-top:6px;font-size:14.5px}
+}

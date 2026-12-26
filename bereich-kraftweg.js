@@ -54,7 +54,7 @@ export async function start(kern){
   an(z={}){if(an)return;an=true;gehe=z?.gehe||null;if(z?.selbst===false)selbst=false;const w=z?.wirt;if(w&&karte.parentElement!==w)w.append(karte);else if(!karte.isConnected){karte.classList.add('allein');document.body.append(karte);}karte.hidden=false;if(z?.p!=null)p=klemm(z.p);
    autoVor=antrieb.automatik;antrieb.setze({last:'pruefstand',automatik:true,feinheit:33,motorlast:.3,thema:''});hole();if(kw)zeigen();passt();},
   aus(){if(!an)return;an=false;kw?.aus();antrieb.eingabe.gas=0;if(standbild){antrieb.halt=false;standbild=false;}antrieb.automatik=autoVor;KF.zurueck();if(karte.classList.contains('allein'))karte.hidden=true;kern.wake();},
-  setze,hole,get bereit(){return!!kw;},get p(){return p;},get kw(){return kw;},zeigt:()=>'aus',passt,flaeche,aufnahme:KF.aufnahme,zieh:KF.zieh,zoome:KF.zoome,
+  setze,hole,get bereit(){return!!kw;},get p(){return p;},get kw(){return kw;},zeigt:()=>'aus',passt,flaeche,aufnahme:KF.aufnahme,zieh:KF.zieh,zoome:KF.zoome,gleite:KF.gleite,
   tipp(ray){if(!kw)return false;const v=kw.wahl;kw.tipp(ray);const i=kw.wahl;if(i===v)return false;kw.waehle(v,true);springe(i);return true;},
   taste(e){if(e.key==='Escape'&&wahl>=0){springe(-1);return true;}return false;}};
  return bereich;
