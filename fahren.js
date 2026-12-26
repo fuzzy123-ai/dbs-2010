@@ -1,12 +1,13 @@
 // Bereich Fahren: im Cockpit sitzen, alles bedienen, Motor starten und das Auto wie auf einem Prüfstand laufen lassen.
 // Aufteilung: antrieb.js Fahrmodell, bord.js Zustand und Handlungen, kennung.js was jedes Teil bewirkt, griff.js Greifen im Bild, hand.js Zeiger und Tasten,
-// ansicht.js Kameras, licht.js Leuchten, luft.js Düsen, anzeige.js Displays, spiegel.js Spiegelbilder, bild.js Radbild, roentgen.js Antriebsstrang, pult.js Leiste.
-import {$,say,calm} from './app.js';
+// ansicht.js Kameras, motorregung.js Motor in seinen Lagern, licht.js Leuchten, luft.js Düsen, anzeige.js Displays, spiegel.js Spiegelbilder, bild.js Radbild, roentgen.js Antriebsstrang, pult.js Leiste.
+import {$,say,calm,app} from './app.js';
 import {neuerAntrieb,takt as fahre,kmh,drehzahl,ackermann,gangname} from './fahren/antrieb.js';
 import {neuerBord} from './fahren/bord.js';
 import {griff,ende,uhrsinn} from './fahren/kennung.js';
 import {ansichten,SICHTEN} from './fahren/ansicht.js';
 import {greifer} from './fahren/griff.js';
+import {deckel} from './fahren/deckel.js';
 import {leuchten} from './fahren/licht.js';
 import {luftstrom} from './fahren/luft.js';
 import {anzeigen} from './fahren/anzeige.js';
@@ -15,6 +16,7 @@ import {spiegelbilder} from './fahren/spiegel.js';
 import {pult} from './fahren/pult.js';
 import {hand} from './fahren/hand.js';
 import {riementrieb} from './riemen.js';
+import {motorregung} from './fahren/motorregung.js';
 import {bildtempo} from './antrieb-kern.js';
 import {sachte,waerme} from './fluss.js';
 const nb='\u00a0';
@@ -22,6 +24,7 @@ const stil=()=>new Promise(k=>{if($('fa-stil'))return k();const l=document.creat
 export async function start(kern){
  await stil();kern.riemen??=riementrieb(kern);const {THREE,haken,parts,scene}=kern,F=kern.funktion,canvas=$('view');kern.state.t=0;kern.layout();kern.car.updateMatrixWorld(true);
  const A=neuerAntrieb(),bord=neuerBord(A);
+ for(const t of F.teile.get('ablagefach')||[])if(t.x.a[2]*(t.x.bis-t.x.von)<0)t.x.a=t.x.a.map(v=>-v);      // im Modell dreht der Deckel nach unten in die Konsole; er wird angehoben (Scharnier vorn)
  // ---------- Alles, was sich anfassen lässt: Funktionsteile und Gruppen aus dem Modell
  const liste=[],H=new THREE.Matrix4(),B=new THREE.Box3(),B1=new THREE.Box3(),V=new THREE.Vector3();
  const seitlich=(g,links)=>{const x={...g,p:[...g.p],a:[...g.a]};if(links){x.p[2]*=-1;if(x.art==='schieben')x.a[2]*=-1;else x.a=[-x.a[0],-x.a[1],x.a[2]];}return x;};      // Gruppen stehen für rechts und gelten gespiegelt links
@@ -31,10 +34,10 @@ export async function start(kern){
   if(quer)e.quer=Object.assign(lage(node,quer.x),{id:quer.id});e.voll=ende(x);e.weit=!B.isEmpty()&&B.getSize(V).length()>.24;const g=e.griff=griff(bord,e);e.lr=g.lr;e.bedienbar=netze.length>0&&!g.leer&&!!(g.tippe||g.ziehbar||g.druck||g.halte||g.wippe||g.stick);liste.push(e);return e;}
  const GR=F.gruppen,GROSS=/^(tuer|haube|heck|lenkung|rad_)/,vergeben=new Set(),bund=new Map();
  for(const[id,L]of F.teile)for(const t of L){const k=[id,t.seite,t.part?.name].join('|');if(!bund.has(k))bund.set(k,[]);bund.get(k).push(t);}      // mehrere Stücke mit einer Kennung (Lamellen einer Düse) gehören zusammen
- for(const L of bund.values()){const t=L.find(q=>q.x.griff)||L[0],id=t.x.fn,links=t.seite==='links',N=[];for(const q of L)q.node.traverse(m=>{if(m.isMesh)N.push(m);});
+ for(const L of bund.values()){const t=L.find(q=>q.x.griff)||L[0],id=t.x.fn,links=t.seite==='links',N=[];for(const q of L)q.node.traverse(m=>{if(m.isMesh&&m.userData.mat)N.push(m);});
   const g=t.x.art==='fest'&&GR.has(t.x.gruppe)?t.x.gruppe:null,x=g?{...seitlich(GR.get(g),links&&GR.get(g).seite),n:t.x.n,tut:/Gruppe/.test(t.x.tut)?GR.get(g).tut:t.x.tut||GR.get(g).tut}:t.x,qn=t.x.quer||id+'_hoch',q=GR.has(qn)?{id:qn,x:seitlich(GR.get(qn),links&&GR.get(qn).seite)}:null;if(g)vergeben.add(g+'/'+(GR.get(g).seite?t.seite:''));
   eintrag(id,g||id,t.seite,t.part?.name||'',t.node,x,N,false,q).t=t;}
- for(const[id,g]of GR)for(const seite of g.seite?['rechts','links']:['']){if(vergeben.has(id+'/'+seite))continue;const N=[];let node=null;for(const[n,L]of F.dabei)if(L.some(d=>d.id===id&&(!seite||d.seite===seite))){node??=n;n.traverse(m=>{if(m.isMesh)N.push(m);});}
+ for(const[id,g]of GR)for(const seite of g.seite?['rechts','links']:['']){if(vergeben.has(id+'/'+seite))continue;const N=[];let node=null;for(const[n,L]of F.dabei)if(L.some(d=>d.id===id&&(!seite||d.seite===seite))){node??=n;n.traverse(m=>{if(m.isMesh&&m.userData.mat)N.push(m);});}
   eintrag(id,id,seite,'',node||kern.car,seitlich(g,seite==='links'),N,GROSS.test(id));}
  if(GR.get('tuer')?.scheibe)bord.scheibe=GR.get('tuer').scheibe;
  for(const e of liste)if(e.bedienbar&&e.x.taster&&!e.griff.ziehbar)e.umher=liste.find(q=>q!==e&&(q.griff.drehknopf||q.griff.stick)&&q.bedienbar&&Math.hypot(...q.mitte.map((v,i)=>v-e.mitte[i]))<.016)||null;      // Taste sitzt mitten in einem Knopf
@@ -55,20 +58,21 @@ export async function start(kern){
   ackermann(A.lenk,gross,AW);for(const e of lenkung)stelle(e,(e.seite==='links'?AW[0]:-AW[1])*Math.sign(F.gruppen.get(e.id).a[1]||1));
   for(const e of radV)stelle(e,(e.seite==='links'?A.radVL:A.radVR)%360*Math.sign(e.x.a[2]||1));for(const e of radH)stelle(e,A.z.wRad[e.seite==='links'?0:1]%360*Math.sign(e.x.a[2]||1));
   if(hebel){const h=bord.hebelhand||A.hebel,K=hebel.x.gassen;if(h[0]!==HB[0]||h[1]!==HB[1]){HB[0]=h[0];HB[1]=h[1];const i=Math.min(2,Math.max(0,Math.floor(2-h[0]))),f=2-h[0]-i;stelle(hebel,h[1]*(K?K[1][1]:hebel.voll||9));if(hebel.quer)kern.stelle(hebel.quer.id,K?K[GASSE[i]][0]*(1-f)+K[GASSE[i+1]][0]*f:0);}}
-  for(const e of nadeln){const z=zeiger(e);stelle(e,Math.abs(z-e.w)>=.05&&!calm?e.w+(z-e.w)*(1-Math.exp(-dt*(/tank|wasser/.test(e.id)?2.2:14))):z);}
+  // Tank und Wasser ändern sich im Stand nur ganz langsam (Abkühlen). Ihre Zeiger folgen darum erst ab einem Grad: Sonst käme das Ruhebild (bild.js) nie zu Ende und das Auto bliebe im Abschnitt Bedienen pixelig
+  for(const e of nadeln){const z=zeiger(e),d=Math.abs(z-e.w),traege=/tank|wasser/.test(e.id);if(traege&&!e.folgt&&d<1)continue;e.folgt=d>=.05&&!calm;stelle(e,e.folgt?e.w+(z-e.w)*(1-Math.exp(-dt*(traege?2.2:14))):z);}
   const p=bord.wisch;for(const e of wischer)stelle(e,p?e.voll*(1-Math.cos(2*Math.PI*p))/2:0);
   for(const e of glas){const q=e.griff.lr,m=Math.min(9,Math.abs(e.voll)||8),a=Math.abs(e.x.a[1])>.7,x=-bord.ist['spx_'+q]*m*.8,y=-bord.ist['spy_'+q]*m*.6;stelle(e,a?x*Math.sign(e.x.a[1]):y*Math.sign(e.x.a[2]||1));if(e.quer)kern.stelle(e.quer.id,a?y*Math.sign(e.quer.x.a[2]||1):x*Math.sign(e.quer.x.a[1]||1),e.seite);else kern.stelle(e.id+'~',a?y:x,e.seite);}
   if(dreher.length&&A.z.laeuft&&(A.warm>.93||bord.s.ac&&bord.s.geblaese)){luefter=(luefter+dt*900)%360;for(const e of dreher)stelle(e,/luefter/.test(e.id)?luefter:A.z.phi%360);}
  }
  // ---------- Ansicht, Leuchten, Luft, Displays
- const sichten=ansichten(kern,bord),G=greifer(kern,liste,{canvas}),licht=leuchten(kern,liste,bord),luft=luftstrom(kern,liste,bord),display=anzeigen(kern,liste,bord),bild=radbild(kern,bord),spiegel=spiegelbilder(kern,liste,bord);
+ const sichten=ansichten(kern,bord),klappen=deckel(kern,liste),G=greifer(kern,liste,{canvas,deckel:klappen}),licht=leuchten(kern,liste,bord),luft=luftstrom(kern,liste,bord),display=anzeigen(kern,liste,bord),bild=radbild(kern,bord),spiegel=spiegelbilder(kern,liste,bord);
  // Eingeschlagene Räder kommen aus dem Radhaus ins Licht: die eingebackene Verschattung lässt mit dem Lenkwinkel nach
  const licht_={value:0},radstoff=new Map();for(const p of parts)if(/^(Reifen vorn|Felge vorn|Bremsscheibe vorn|Bremssattel vorn)$/.test(p.name))for(const m of p.meshes){const a=m.userData.mat;if(!radstoff.has(a)){const q=kern.hook(a.clone(),a.userData.kind),o=q.onBeforeCompile;q.userData={...a.userData};q.onBeforeCompile=s=>{o(s);s.uniforms.uOpen=licht_;};radstoff.set(a,q);}}
  const raeder=an=>{for(const p of parts)for(const m of p.meshes)if(/vorn$/.test(p.name))for(const[a,q]of radstoff)if(m.userData.mat===(an?a:q)){if(m.material===m.userData.mat)m.material=an?q:a;m.userData.mat=an?q:a;break;}};
  // Umbauten (umbau.js): neue Farben in die abgeleiteten Fassungen übernehmen, neue Netze anfassbar machen, neue Leuchten anmelden
  haken.stoff?.push(b=>{const q=radstoff.get(b),h=hellCache.get(b);if(q)kern.gleiche(q,b);for(const k in h)kern.gleiche(h[k],b);});
- haken.umbau?.push(L=>{licht.dazu(L);for(const{p,netze}of L){const i=liste.findIndex(e=>e.gross&&e.bedienbar&&e.netze.some(m=>m.userData.part===p));for(const m of netze)G.dazu(m,i+1);}});
- let innen=false,aktiv=false,roent=null,langsam=true,sicht='';
+ haken.umbau?.push(L=>{nurbild=false;licht.dazu(L);for(const{p,netze}of L){const i=liste.findIndex(e=>e.gross&&e.bedienbar&&e.netze.some(m=>m.userData.part===p));for(const m of netze)G.dazu(m,i+1);}});
+ const regung=kern.regung=motorregung(kern);haken.layout.push(()=>aktiv?regung?.nach():regung?.aus());let innen=false,aktiv=false,roent=null,haubeVor=0,liefVor=false,langsam=true,sicht='';
  const NURBILD=new Set();for(const p of parts)if(/^(Felge vorn|Reifen vorn|Bremsscheibe vorn|Bremssattel vorn|Frontschürze|Frontsplitter|Radhausschalen|Radaufhängung vorn|Kühlergrill|Lufteinlass-Gitter|Scheinwerfer|Seitenschweller|Seitenkieme mit Zierstab)$/.test(p.name))NURBILD.add(p);
  const COCKPIT=/^(Dach|Motorhaube|Kotflügel vorn|Tür|Außenspiegel|Fensterzierleiste|Frontscheibe|Heckscheibe|Seitenscheiben|Scheibenwischer|Windlauf und Wischer|Rohkarosserie|Seitenwand hinten|Heckdeckel)$/,HAUBE=/^(Motorraumverkleidung|Behälter und Leitungen|V12-Motor|Ansauganlage|Domstrebe|Abgaskrümmer)$/,KOFFER=/^(Kofferraumwanne)$/;
  const RKLAR=/^(Felge|Reifen|Bremsscheibe|Bremssattel|Radaufhängung|Antriebswellen|Lenkrad|Kühler$|Lenkung)/,RGEIST=/^(Sitze vorn|Armaturenbrett|Abgasanlage|Kraftstofftank|VH-Aluminiumchassis|Hilfsrahmen|Scheinwerfer|Rückleuchte)/;
@@ -78,11 +82,12 @@ export async function start(kern){
   if(sicht==='roentgen'&&roent)return RKLAR.test(p.name)?'normal':RGEIST.test(p.name)||p.g==='K'&&!/scheibe|Fensterzier|Kennzeichen|Gitter|grill/i.test(p.name)?'geist':'aus';
   if(!haube()&&/^(Motorraumverkleidung|Behälter und Leitungen|Ansauganlage|Domstrebe)$/.test(p.name)||!heck()&&KOFFER.test(p.name)||/^(Torque Tube mit Kardanwelle|Kraftstofftank)$/.test(p.name))return'aus';return'normal';
  }
+ const eigenhell=!!kern.shared.uAuf&&parts.some(p=>p.meshes.some(m=>m.geometry.attributes._aof));      // Das Modell bringt für offene Türen und Hauben eigene Helligkeitswerte mit, dann genügt eine kleine Aufhellung
  let nurbild=false;
  function ebenen(){const v=innen;if(v!==nurbild){nurbild=v;for(const p of NURBILD)for(const m of p.meshes)v?m.layers.disable(0):m.layers.enable(0);bild.einrichten(v);}const klar=sicht==='roentgen';for(const p of parts)for(const m of p.meshes)if(m.userData.eb2??=m.layers.isEnabled(2))(klar&&m.material===kern.ghost)||(v&&NURBILD.has(p))?m.layers.disable(2):m.layers.enable(2);licht.anwenden();spiegel.anwenden();hebe(true);}
  // ---------- Hervorheben und Schild mit Namen und Wirkung
  const schild=document.createElement('div'),sb=document.createElement('b'),ss=document.createElement('span'),sd=document.createElement('div'),hellCache=new Map();schild.id='fa-tipp';schild.hidden=true;schild.setAttribute('role','status');schild.append(sb,ss,sd);let gezeigt=null,schildUhr=0,sx=0,sy=0,sf=false;
- const hell=(m,g)=>{const k=g?'g':'t';let c=hellCache.get(m);if(!c)hellCache.set(m,c={});if(!c[k]){const n=kern.hook(m.clone(),m.userData.kind);n.userData={...m.userData};if(n.emissive){n.emissive=new THREE.Color(1,.93,.84);n.emissiveMap=null;n.emissiveIntensity=g?.010:.045;}c[k]=n;}return c[k];};
+ const hell=(m,g)=>{const k=g?'g':'t';let c=hellCache.get(m);if(!c)hellCache.set(m,c={});if(!c[k]){const o=m.clone();o.userData.uLicht=m.userData.uLicht;const n=kern.hook(o,m.userData.kind);n.userData={...m.userData};if(n.emissive){n.emissive=new THREE.Color(1,.93,.84);n.emissiveMap=null;n.emissiveIntensity=g?.010:.045;}c[k]=n;}return c[k];};
  let leuchtet=[];
  function hebe(neu=false){const e=gezeigt;if(leuchtet.length&&(neu||leuchtet.e!==e)){if(!neu)for(const m of leuchtet)if(m.material!==kern.ghost)m.material=licht.stoff(m)||m.userData.mat;leuchtet=[];leuchtet.e=null;}
   if(e&&leuchtet.e!==e){leuchtet=e.netze.filter(m=>m.userData.griff===liste.indexOf(e)+1&&m.material!==kern.ghost&&!m.material.emissiveMap&&!licht.stoff(m)&&!spiegel.ist(m)&&m.userData.mat.userData.kind!=='glass');leuchtet.e=e;for(const m of leuchtet)m.material=hell(m.userData.mat,e.gross||e.weit);}}
@@ -94,7 +99,8 @@ export async function start(kern){
  async function gehe(n,sofort=false){
   if(n===sicht)return n==='cockpit'?(sichten.gerade(),undefined):(sichten.unberuehrt=true,sichten.gehe(n,sofort));
   if(n==='roentgen'&&!roent){say('Antriebsstrang wird geladen');try{const m=await import('./fahren/roentgen.js');roent=await m.roentgen(kern);lupeWert=m.LUPE;say('');}catch(e){console.error(e);say('Der Antriebsstrang konnte nicht geladen werden. Bitte die Verbindung prüfen.');setTimeout(()=>say(''),4000);return;}if(!aktiv)return;}
-  const vor=sicht;sicht=n;zeige(null);sichten.unberuehrt=true;const nach=()=>{innen=sicht==='cockpit'&&sichten.sicht==='cockpit';document.body.classList.toggle('fa-innen',innen);roent?.sichtbar(sicht==='roentgen');kern.apply();};
+  const vor=sicht;sicht=n;zeige(null);bord.sitzt=n==='cockpit';if(bord.sitzt&&bord.s.klapp_l){bord.set('klapp_l',0);if(sofort)bord.ist.klapp_l=0;}      // wer sich hineinsetzt, braucht die Lehne
+  sichten.unberuehrt=true;const nach=()=>{innen=sicht==='cockpit'&&sichten.sicht==='cockpit';document.body.classList.toggle('fa-innen',innen);roent?.sichtbar(sicht==='roentgen');kern.apply();};
   if(n==='cockpit'){document.body.classList.add('fa-innen');roent?.sichtbar(false);kern.apply();sichten.gehe(n,sofort,nach);}else{innen=false;nach();sichten.gehe(n,sofort);}
   setzeLupe();bord.version++;
  }
@@ -103,16 +109,22 @@ export async function start(kern){
  const P=pult(bord,{sicht:()=>sicht,gehe,druecke,bild:v=>{if(v==null)return bild.an;bild.an=v;bord.version++;},zeitlupe:v=>{if(v==null)return langsam;langsam=v;setzeLupe();bord.version++;}});
  const Ha=hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe:P.hilfe,weiter(){const L=Object.keys(SICHTEN);gehe(L[(L.indexOf(sicht)+1)%L.length]);}});
  // Erst wenn wirklich gedreht oder gezoomt wurde, bleibt die Kamera stehen; ein bloßes Antippen zählt nicht
- const stand0=new THREE.Vector3();kern.controls.addEventListener('start',()=>stand0.copy(kern.camera.position));kern.controls.addEventListener('end',()=>setTimeout(()=>{if(aktiv&&stand0.distanceTo(kern.camera.position)>.004)sichten.unberuehrt=false;},60));
+ const stand0=new THREE.Vector3();kern.controls.addEventListener('start',()=>stand0.copy(kern.camera.position));const zug=[0,0,0,0];canvas.addEventListener('pointerdown',e=>{zug[0]=zug[2]=e.clientX;zug[1]=zug[3]=e.clientY;},true);canvas.addEventListener('pointermove',e=>{zug[2]=e.clientX;zug[3]=e.clientY;},true);canvas.addEventListener('wheel',()=>{zug[0]=1e9;},{capture:true,passive:true});
+ kern.controls.addEventListener('end',()=>{if(Math.hypot(zug[2]-zug[0],zug[3]-zug[1])<6)return;setTimeout(()=>{if(aktiv&&stand0.distanceTo(kern.camera.position)>.004)sichten.unberuehrt=false;},60);});      // der eigene Kameraflug zählt nicht als Eingriff
+ // Haube offen und Motor läuft: der Blick fährt vor den Motorraum. Wer schon selbst gedreht hat, behält beim Starten seinen Blick; im Cockpit bleibt man sitzen
+ function blickMotor(){const h=bord.s.haube>.5,l=A.z.laeuft,auf=h&&!haubeVor,an_=l&&!liefVor;haubeVor=h;liefVor=l;if(!app.tief||!sicht||sicht==='cockpit'||sicht==='roentgen')return;
+  if(h&&l&&(auf||an_&&sichten.unberuehrt)&&!sichten.motorraum){if(sicht!=='aussen'){sicht='aussen';bord.version++;}sichten.unberuehrt=true;sichten.zumMotor(true);}else if(!h&&sichten.motorraum)sichten.zumMotor(false);}
  // ---------- Takt
  let ruhig=0;
  haken.takt.push(dt=>{
-  if(!aktiv)return false;licht_.value=Math.max(kern.shared.uOpen.value,Math.min(1,Math.abs(A.lenk)*1.2)*.55);Ha.takt(dt);const vz=A.z.v,vm=A.z.oM,alt=A.lenk;fahre(A,dt);bord.takt(dt);
+  if(!aktiv){regung?.aus();klappen.takt(false);return false;}licht_.value=Math.max(kern.shared.uOpen.value,Math.min(1,Math.abs(A.lenk)*1.2)*.55);Ha.takt(dt);const vz=A.z.v,vm=A.z.oM,alt=A.lenk;A.anschlag=kern.umbau?.einschlag??1;fahre(A,dt);bord.takt(dt);
   if(zeitlupe){const g=dt*(1-lupeWert)*180/Math.PI,kr=A.lenk*1.587/2/5.2,kh=A.lenk*.0984;A.radVL-=A.z.v/.33975*g*(1+kr);A.radVR-=A.z.v/.33975*g*(1-kr);A.z.wRad[0]-=A.z.v/.3425*g*(1+kh);A.z.wRad[1]-=A.z.v/.3425*g*(1-kh);}
-  bewege(dt);P.takt(dt);const key=(haube()?1:0)+(heck()?2:0)+'';if(key!==merk){merk=key;kern.apply();}
+  bewege(dt);klappen.takt(sicht!=='roentgen');P.takt(dt);const key=(haube()?1:0)+(heck()?2:0)+'';if(key!==merk){merk=key;kern.apply();}
   let neu=sichten.takt(dt);neu=licht.takt(dt,innen)||neu;neu=luft.takt(dt,innen,$('fa-klima')&&!$('fa-klima').hidden)||neu;neu=display.takt(dt)||neu;neu=bild.takt(dt,innen&&!sichten.fliegt)||neu;neu=spiegel.takt(dt,innen,sichten.fliegt)||neu;
   if(roent?.wurzel.visible){roent.pose(A,dt*(zeitlupe?lupeWert:1));neu=neu||A.z.oM>.1||A.z.v!==0||ruhig>0;}
   if(kern.riemen&&haube()&&!innen&&A.z.oM>.1)neu=kern.riemen.dreh(bildtempo(drehzahl(A))*dt)||neu;
+  if(regung)neu=regung.takt(dt,haube()&&!innen&&sicht!=='roentgen',drehzahl(A),A.z.gang&&A.z.laeuft&&A.kupplung<.4?A.gas:0)||neu;
+  blickMotor();
   if(gezeigt){texte();if(schildUhr>0&&(schildUhr-=dt)<=0)zeige(null);}
   const regt=vz!==A.z.v||vm!==A.z.oM&&!innen||alt!==A.lenk;ruhig=regt||neu?6:Math.max(0,ruhig-1);return neu||ruhig>0;
  });
@@ -120,11 +132,11 @@ export async function start(kern){
  sachte(()=>waerme(kern,[...display.L.flatMap(l=>l.netze.map(m=>[m,m.userData.neu])),...licht.L.flatMap(l=>l.netze.map(n=>[n.m,n.q]))],true));      // Anzeigen und Leuchten vorab zeichenfertig
  window.dbs.fahren={A,bord,liste,sichten,licht,luft,display,bild,spiegel,gehe,G,Ha,zeige,get innen(){return innen;},get sicht(){return sicht;},get gezeigt(){return gezeigt;}};
  return{
-  get offen(){return innen||sicht==='cockpit'?.42:sicht==='roentgen'&&roent?.75:Math.max(bord.ist.haube,bord.ist.heck,bord.ist.tuer_l,bord.ist.tuer_r)*.35;},
+  get offen(){return innen||sicht==='cockpit'?.42:sicht==='roentgen'&&roent?.75:Math.max(bord.ist.haube,bord.ist.heck,bord.ist.tuer_l,bord.ist.tuer_r)*(eigenhell?.08:.35);},
   zeigt,tipp(){},taste:()=>true,
   an(ziel){const erst=!aktiv;aktiv=true;if(erst){kern.frei();document.body.append(schild);display.an();raeder(true);P.an();Ha.an();if(!bord.s.zuendung)bord.set('zuendung',2);sicht='';for(const e of liste)e.w=NaN;HB[0]=NaN;bewege(1);}
    const n=typeof ziel==='string'?ziel:ziel?.sicht||ziel?.ansicht;gehe(SICHTEN[n]?n:'cockpit',calm);},
-  aus(){aktiv=false;Ha.aus();P.aus();schild.remove();zeige(null);innen=false;sicht='';document.body.classList.remove('fa-innen');roent?.sichtbar(false);licht.aus();luft.aus();display.aus();raeder(false);spiegel.aus();ebenen();bild.einrichten(false);sichten.aus();F.ruhe();kern.layout();Object.assign(A.wunsch,{gas:0,bremse:0,kupplung:0});if(A.z.v){A.z={...A.z,v:0};}},
+  aus(){aktiv=false;Ha.aus();P.aus();schild.remove();zeige(null);innen=false;sicht='';bord.sitzt=false;document.body.classList.remove('fa-innen');roent?.sichtbar(false);licht.aus();luft.aus();display.aus();raeder(false);spiegel.aus();ebenen();bild.einrichten(false);sichten.aus();F.ruhe();kern.layout();Object.assign(A.wunsch,{gas:0,bremse:0,kupplung:0});if(A.z.v){A.z={...A.z,v:0};}},
   passt(){sichten.passt();return true;}
  };
 }

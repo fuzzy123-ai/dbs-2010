@@ -79,7 +79,7 @@ const lies=(...L)=>warte(lesezeit(...L));
 
 // ---------------------------------------------------------------- Stationen
 // p Stelle im Abschnitt (0..1), nach: so weit rollt das Bild beim Lesen langsam weiter, lesen: Texte, deren Länge die Lesezeit bestimmt, tun: Schritte der Vorführung, sek: geschätzte Dauer für den Fortschritt
-const teil=n=>async()=>{const L=$('teil-liste');if(!D.teile.namen.includes(n))return;await druecke(L,()=>{L.value=n;L.dispatchEvent(new Event('change',{bubbles:true}));},.4);await warte(.45);await lies('#teil-info p');await warte(1);};      // danach ein Blick auf Maße und Anzahl
+const teil=n=>async()=>{const L=$('teil-liste');if(!D.teile.namen.includes(n)||[...L.options].find(o=>o.value===n)?.disabled)return;await druecke(L,()=>{L.value=n;L.dispatchEvent(new Event('change',{bubbles:true}));},.4);await warte(.45);await lies('#teil-info p');await warte(1);};      // danach ein Blick auf Maße und Anzahl
 const system=id=>async()=>{const b=eins(`#sys-tasten [data-id="${id}"]`);if(!an(b)){await druecke(b);await bis(()=>D.bereich==='technik:sys:'+id,GEDULD/2);await warte(.6);}await lies('#sys-info h3','#sys-info p:not(.klein)');};
 const station=i=>({id:'kraftweg',p:()=>BM.kraftweg?.pBei?.(i)??(i+.5)/10,lesen:['#kraftweg .ba-text'],sek:8});
 const HALTE=[

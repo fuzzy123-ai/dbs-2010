@@ -49,9 +49,10 @@ function handlungen(b){
   frontscheibe(){b.zuend();b.set('frontscheibe',!s.frontscheibe);if(s.frontscheibe){b.set('klimaauto',false);b.set('ac',true);b.set('umluft',false);b.set('geblaese',7);b.set('luft_scheibe',true);b.set('luft_gesicht',false);b.set('luft_fuss',false);}else{b.set('geblaese',3);b.set('luft_scheibe',false);b.set('luft_gesicht',true);}},
   luft(k){b.zuend();b.set('klimaauto',false);b.set('luft_'+k,!s['luft_'+k]);if(!s.luft_scheibe&&!s.luft_gesicht&&!s.luft_fuss)b.set('luft_'+k,true);},
   sitzheiz(q){b.zuend();b.set('sitzheiz_'+q,(s['sitzheiz_'+q]+1)%3);},
-  sitz(q,v){b.set('sitz_'+q,klemm(v,-1,1));},hoehe(q,v){b.set('hoehe_'+q,klemm(v,0,1));},klapp(q){b.set('klapp_'+q,s['klapp_'+q]?0:1);},
+  sitz(q,v){b.set('sitz_'+q,klemm(v,-1,1));},hoehe(q,v){b.set('hoehe_'+q,klemm(v,0,1));},klapp(q){if(q==='l'&&b.sitzt&&!s.klapp_l){b.sage('Der Fahrersitz ist besetzt. Zum Umklappen der Lehne eine andere Ansicht wählen',4);return;}b.set('klapp_'+q,s['klapp_'+q]?0:1);},
   speicher(n,q='l'){if(n==='m'){b.set('merken',s.merken===q?'':q);b.sage(s.merken?'Speicherplatz 1, 2 oder 3 drücken':'');return;}const K=['sitz_'+q,'hoehe_'+q,'lehne_'+q,...(q==='l'?['spx_l','spy_l','spx_r','spy_r']:[])],wer=q==='l'?'Sitz und Spiegel':'Beifahrersitz';if(s.merken===q){s.speicher[q+n]=K.map(k=>s[k]);b.set('merken','');b.sage(wer+' auf Platz '+n+' gespeichert');}else if(s.speicher[q+n]){K.forEach((k,i)=>b.set(k,s.speicher[q+n][i]));b.sage(wer+(q==='l'?' fahren':' fährt')+' auf Platz '+n);}else b.sage('Platz '+n+' ist noch leer: Zuerst M, dann '+n+' drücken',4);},
-  saeule(){b.set('lenkfrei',s.lenkfrei?0:1);b.sage(s.lenkfrei?'Lenksäule frei: Lenkrad ziehen stellt Höhe und Abstand ein, danach den Hebel schließen':'Lenksäule fest',5);},lehne(q,v){b.set('lehne_'+q,klemm(v,-1,1));},
+  saeuleStellen(k,v){if(!s.lenkfrei||b.saeulezeit>0){b.set('lenkfrei',1);b.saeulezeit=1.2;}b.set('saeule_'+k,klemm(v,-1,1));},      // Regler in der Leiste: der Hebel löst sich von selbst und schließt kurz danach
+  saeule(){b.saeulezeit=0;b.set('lenkfrei',s.lenkfrei?0:1);b.sage(s.lenkfrei?'Lenksäule frei: Lenkrad ziehen stellt Höhe und Abstand ein, danach den Hebel schließen':'Lenksäule fest',5);},lehne(q,v){b.set('lehne_'+q,klemm(v,-1,1));},
   spiegelwahl(q){b.set('spiegelwahl',q||(s.spiegelwahl==='l'?'r':'l'));},spiegeltaste(q){if(b.sptaste&&b.sptaste!==q&&b.uhr-b.spzeit<.8){b.sptaste='';T.anklappen();return;}b.sptaste=q;b.spzeit=b.uhr;T.spiegelwahl(q);},spiegel(dx,dy,q=s.spiegelwahl){b.zuend(1);b.set('spx_'+q,klemm(s['spx_'+q]+dx,-1,1));b.set('spy_'+q,klemm(s['spy_'+q]+dy,-1,1));},anklappen(){b.zuend(1);b.set('angeklappt',s.angeklappt>.5?0:1);},
   innen(n){b.set('innen',n==null?(s.innen+1)%3:n);},lese_l:um('lese_l'),lese_r:um('lese_r'),blende_l:klappe('blende_l'),blende_r:klappe('blende_r'),innenspiegel(){b.set('innenspiegel',s.innenspiegel?0:1);},
   dsc(){b.zuend();b.set('dsc',(s.dsc+1)%3);},daempfer(){b.zuend();b.set('daempfer',1-s.daempfer);},park(){b.zuend();b.set('park',!s.park);},
@@ -67,6 +68,7 @@ const PRUEF=['kl_airbag','kl_gurt','kl_abs','kl_reifen','kl_sperre','kl_tank','k
 const naeher=(a,z,r)=>a<z?Math.min(z,a+r):Math.max(z,a-r),weich=x=>x*x*(3-2*x);
 function takt(b,roh,RATE,dt){
  const s=b.s,A=b.A,z=A.z;b.uhr+=dt;if(z.laeuft!==b.lief){b.lief=z.laeuft;b.version++;}if(b.zeit>0&&(b.zeit-=dt)<=0)b.text='';if(b.zeigezeit>0)b.zeigezeit-=dt;if(b.check>0)b.check-=dt;for(const[k,t]of b.kurz)if(t<=dt)b.kurz.delete(k);else b.kurz.set(k,t-dt);
+ if(b.saeulezeit>0&&(b.saeulezeit-=dt)<=0)b.set('lenkfrei',0);
  if(b.halte)b.halte(dt);                                         // Taster, die etwas laufen lassen, solange sie gedrückt sind
  for(const k in roh){const n=k.charCodeAt(0);roh[k]=naeher(roh[k],s[k],RATE[k]*dt);b.ist[k]=n===116&&k[1]==='u'||k==='haube'||k==='heck'?weich(roh[k]):roh[k];}
  if(s.haube>.02&&A.wunsch.gang&&kmh(A)>5){b.set('haube',0);}

@@ -3,7 +3,7 @@ import {KULISSE,gangname,kmh} from './antrieb.js';
 import {uhrsinn,wippsinn,ende} from './kennung.js';
 const klemm=(x,a,b)=>x<a?a:x>b?b:x;
 export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
- const {THREE}=kern,A=bord.A,T=bord.tu,Z=new Map(),W=new THREE.Vector2(),W2=new THREE.Vector2(),M=new THREE.Vector3(),taste=new Set();let aktiv=false,schwebt=null,maus=null,neuMaus=false,abstand=0;
+ const {THREE}=kern,A=bord.A,T=bord.tu,Z=new Map(),W=new THREE.Vector2(),W2=new THREE.Vector2(),M=new THREE.Vector3(),taste=new Set(),blickP=new THREE.Vector3(),blickR=new THREE.Quaternion();let gewandert=false,aktiv=false,schwebt=null,maus=null,neuMaus=false,abstand=0;
  const innen=()=>sichten.sicht==='cockpit';
  const ziehbar=e=>e&&!e.gross&&(e.griff.ziehbar||e.griff.stick)&&(innen()||!/^scheibe/.test(e.id));
  const lokal=(e,v)=>v.clone().applyMatrix4(IM.copy(e.node.matrixWorld).invert()),IM=new THREE.Matrix4();
@@ -21,7 +21,7 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
   if(g.druck){q.art='druck';g.gedrueckt=1;g.druck(true);return;}
   if(g.halte){q.art='halte';g.gedrueckt=g.druckRichtung();return;}
   q.art=ziehbar(e)?'zug':'tipp';if(e.x.taster)g.gedrueckt=1;
-  if(q.art==='zug'){if(g.drehknopf){const n=(e.x.bis-e.x.von)/210*uhrsinn(e.x);q.k=[n,-n];}else{q.k=bahn(e,q.punkt);if(g.quer&&e.quer)q.kq=bahn(e.quer,q.punkt,1);}}
+  if(q.art==='zug'){if(g.drehknopf||g.rund){const n=(e.x.bis-e.x.von)/(g.rund?120:210)*uhrsinn(e.x);q.k=[n,-n];}else{q.k=bahn(e,q.punkt);if(g.quer&&e.quer)q.kq=bahn(e.quer,q.punkt,1);}}
  }
  function winkelstart(q,e,ev){e.nabe(M);G.bildpunkt(M,M);q.cx=M.x;q.cy=M.y;q.a=Math.atan2(ev.clientY-q.cy,ev.clientX-q.cx);q.fern=Math.hypot(ev.clientX-q.cx,ev.clientY-q.cy);bord.lenkhand=true;}
  function kulissenstart(q,e){const P=q.punkt.clone(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();G.bildpunkt(P,a);G.bildpunkt(P.clone().add(new THREE.Vector3(-.05,0,0)),b);G.bildpunkt(P.clone().add(new THREE.Vector3(0,0,.05)),c);
@@ -59,7 +59,7 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
    if(innen()){Z.set(ev.pointerId,q);canvas.setPointerCapture(ev.pointerId);if(e&&!e.gross)fasse(e,q,ev);else q.art='blick';if(q.art!=='blick'){canvas.classList.add('greift');zeige(e,ev.clientX,ev.clientY,!mausig);}ev.stopImmediatePropagation();canvas.focus({preventScroll:true});abstand=0;return;}
    if(e&&ziehbar(e)){Z.set(ev.pointerId,q);kern.controls.enabled=false;canvas.setPointerCapture(ev.pointerId);fasse(e,q,ev);zeige(e,ev.clientX,ev.clientY,!mausig);return;}
    if(e&&e.griff.tippe){q.nur=true;q.e=e;q.art='nur';Z.set(ev.pointerId,q);if(e.griff.druck)e.griff.druck(true);}},                    // außen: Ziehen dreht weiter das Auto, nur Antippen bedient
-  pointermove(ev){const q=Z.get(ev.pointerId);maus=ev.pointerType==='mouse'?[ev.clientX,ev.clientY]:null;neuMaus=true;if(!q)return;
+  pointermove(ev){const q=Z.get(ev.pointerId);maus=ev.pointerType==='mouse'?[ev.clientX,ev.clientY]:null;neuMaus=!ev.buttons;if(!q)return;
    if(q.art==='nur')return;if(q.art!=='blick'){ziehe(q,ev);if(q.e&&q.art!=='blick')zeige(q.e,ev.clientX,ev.clientY,ev.pointerType!=='mouse');return;}
    const B=[...Z.values()].filter(p=>p.art==='blick');const dx=ev.clientX-q.x,dy=ev.clientY-q.y;q.x=ev.clientX;q.y=ev.clientY;if(sichten.fliegt)return;if(B.length>1){const d=Math.hypot(B[0].x-B[1].x,B[0].y-B[1].y);if(abstand)sichten.zoom(d/abstand);abstand=d;sichten.schau(dx/2,dy/2);}else sichten.schau(dx,dy);},
   pointerup(ev){const q=Z.get(ev.pointerId);if(!q)return;Z.delete(ev.pointerId);abstand=0;canvas.classList.remove('greift');if(q.art==='nur'){if(q.e.griff.druck)q.e.griff.druck(false);if(Math.hypot(ev.clientX-q.sx,ev.clientY-q.sy)<8){q.e.griff.tippe();zeige(q.e,ev.clientX,ev.clientY,ev.pointerType!=='mouse');bord.version++;kern.wake();}return;}
@@ -87,6 +87,7 @@ export function hand(kern,bord,G,liste,sichten,{canvas,zeige,hilfe,weiter}){
    for(const q of Z.values())if(q.art==='halte'&&(q.gezogen||performance.now()-q.t>340)){q.lief=(q.lief||0)+1;(q.hoch?q.e.griff.hoch:q.e.griff.halte)(q.e.griff.gedrueckt,dt);kern.wake();}else if(q.art==='stick'&&q.gezogen){q.e.griff.halte(1,dt);kern.wake();}
    for(const q of Z.values())if(q.art==='tipp'&&q.e.griff.lang&&!q.gezogen&&q.e.griff.lang((performance.now()-q.t)/1000)){q.war=true;kern.wake();}
    if(bord.stickruhe>0&&(bord.stickruhe-=dt)<=0)for(const k in bord.stick)bord.stick[k]=0;
+   if(maus&&!Z.size){const c=kern.camera;if(blickP.distanceToSquared(c.position)>1e-8||1-Math.abs(blickR.dot(c.quaternion))>1e-8){blickP.copy(c.position);blickR.copy(c.quaternion);gewandert=true;}else if(gewandert){gewandert=false;neuMaus=true;}}      // Die Ansicht hat sich unter der ruhenden Maus bewegt: neu nachsehen
    if(neuMaus&&maus&&!Z.size&&!sichten.fliegt&&!G.wartet){neuMaus=false;const[x,y]=maus;G.schwebe(x,y).then(e=>{if(e===undefined||!aktiv||Z.size)return;schwebt=e&&(e.griff.tippe||e.griff.ziehbar||e.griff.druck)?e:null;canvas.classList.toggle('greifbar',!!schwebt);zeige(schwebt,x,y,false);});}
   }};
 }

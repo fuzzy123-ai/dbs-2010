@@ -16,7 +16,7 @@ export function anzeigen(kern,liste,bord){
   const b=hi.x-lo.x,h=hi.y-lo.y,W=b/h>2?1024:512,H=Math.max(64,Math.round(W*h/b)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;tex.generateMipmaps=true;
   for(const m of N){const g=m.geometry=m.geometry.clone(),p=g.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);uv[i*2]=(v.dot(re)-lo.x)/b;uv[i*2+1]=(v.dot(ho)-lo.y)/h;}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));stoff(m,tex);}
   L.push({e,netze:N,cv,c:cv.getContext('2d'),tex,W,H,rolle:rolle(e,b/h),alt:''});}
- function stoff(m,tex){const a=m.userData.mat,q=kern.hook(a.clone(),a.userData.kind);q.userData={...a.userData};q.map=null;q.emissive=new THREE.Color(1,1,1);q.emissiveMap=tex;q.emissiveIntensity=1.15;m.userData.uralt=a;m.userData.neu=q;}
+ function stoff(m,tex){const a=m.userData.mat,c=a.clone();c.userData.uLicht=a.userData.uLicht;const q=kern.hook(c,a.userData.kind);q.userData={...a.userData};q.map=null;q.emissive=new THREE.Color(1,1,1);q.emissiveMap=tex;q.emissiveIntensity=1.15;m.userData.uralt=a;m.userData.neu=q;}
  const allein=L.filter(l=>l.rolle!=='mitte').length<=1;
  function rolle(e,q){const i=e.id;if(/navi/.test(i))return'navi';if(/fahrer$/.test(i))return'rechts';if(/mitte|konsole|info|klima|radio/.test(i)&&!/kombi/.test(i))return'mitte';if(/gang/.test(i))return'gang';if(/uhr/.test(i))return'uhr';if(/links/.test(i))return'links';if(/rechts/.test(i))return'rechts';return e.bauteil==='Mittelkonsole'||q>3?'mitte':'kombi';}
  // ---------- Inhalte: ein Schlüsseltext entscheidet, ob neu gemalt wird

@@ -10,11 +10,12 @@ export function einzelteile(kern,{flaeche,oeffne}){
  let name='',teil=null,vor=null,k=0,ziel=0,dreh=[0,0],soll=[0,0];
  // Schleier: füllt das Bild hinter dem gewählten Teil
  const schleier=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x15171a,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false}));schleier.renderOrder=50;schleier.visible=false;schleier.frustumCulled=false;kern.scene.add(schleier);
- const masse=p=>{const g=p.box.getSize(new THREE.Vector3()),r=x=>{const m=x*1000;return m<60?Math.round(m):Math.round(m/5)*5;};return[g.x,g.z,g.y].map(r).join(nb+'×'+nb)+nb+'mm';};
+ const DURCHMESSER={'Bremsscheibe vorn':398,'Bremsscheibe hinten':360};      // Nennmaß wie im Text darüber; das gemessene Maß weicht um wenige Millimeter ab und ist auf 5 mm gerundet
+ const masse=p=>{const g=p.box.getSize(new THREE.Vector3()),D=p.meshes.some(m=>m.userData.umbau)?0:DURCHMESSER[p.name],r=x=>{const m=x*1000;return D&&Math.abs(m-D)<6?D:m<60?Math.round(m):Math.round(m/5)*5;};return[g.x,g.z,g.y].map(r).join(nb+'×'+nb)+nb+'mm';};
  function zeigeInfo(){
   info.replaceChildren();if(!name){el('p',`${namen.length} Bauteile. Ein Teil im Bild antippen oder aus der Liste wählen.`,info);return;}
   // umgebaut: Name und Text des Umbauteils
-  const L=gruppen.get(name),um=kern.umbau?.info(teil||L[0]);el('h3',um?.ganz?um.name:name,info);el('p',um?.ganz?um.text:FACTS[name]||'',info);const d=el('dl',null,info),z=(a,b)=>{el('dt',a,d);el('dd',b,d);};
+  const L=gruppen.get(name),um=kern.umbau?.info(teil||L[0]);el('h3',um?.ganz?um.name:name,info);el('p',um?.haupt?`Ein Stück davon. Das größere steht unter „${um.haupt}“.`:um?.ganz?um.text:FACTS[name]||'',info);const d=el('dl',null,info),z=(a,b)=>{el('dt',a,d);el('dd',b,d);};
   if(um?.ganz)z('Ersetzt',name);else if(um)z('Umbau',um.name);if(um)z('Satz',um.satz);z('Baugruppe',GROUPS[L[0].g]);z('Maße',masse(teil||L[0]));if(L.length>1)z('Anzahl',L.length===2&&L.some(p=>p.side)?'2, links und rechts':String(L.length));
   const r=el('div',null,info);r.className='leiste';const zu=el('button','Zurücklegen',r);zu.onclick=()=>{waehle('');liste.focus({preventScroll:true});};
   const o=OEFFNEN[name];if(o==='motor'||o==='getriebe'){const b=el('button','Geöffnet ansehen',r);b.onclick=()=>oeffne(o);}
@@ -45,7 +46,7 @@ export function einzelteile(kern,{flaeche,oeffne}){
   namen,waehle,schritt,lege,get name(){return name;},get teil(){return teil;},get aktiv(){return!!teil;},
   zieh(dx,dy){if(!name)return false;soll[0]+=dx*.008;soll[1]=Math.max(-1.3,Math.min(1.3,soll[1]+dy*.008));wake();return true;},
   start:zeigeInfo,
-  takt(dt){if(!teil)return false;const v=calm||app.sofort?1:dt/.55,a=k;k=ziel>k?Math.min(1,k+v):Math.max(0,k-v);const f=calm?1:1-Math.exp(-dt*14),x=(soll[0]-dreh[0])*f,y=(soll[1]-dreh[1])*f;dreh[0]+=x;dreh[1]+=y;
+  takt(dt){if(!teil)return false;const v=calm||app.sofort?1:dt/.55,a=k;k=ziel>k?Math.min(ziel,k+v):Math.max(ziel,k-v);const f=calm?1:1-Math.exp(-dt*14),x=(soll[0]-dreh[0])*f,y=(soll[1]-dreh[1])*f;dreh[0]+=x;dreh[1]+=y;
    if(k<=0&&!ziel){entlassen(teil);teil=null;schleier.visible=false;layout();return true;}return a!==k||Math.abs(x)+Math.abs(y)>1e-4;}
  };
 }

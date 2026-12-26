@@ -15,10 +15,12 @@ export {GANGNAME};
 export const LEERLAUF_BILD=66;                                     // Grad je Sekunde im Bild bei Leerlaufdrehzahl: eine Umdrehung in gut 5 s
 const ANTEIL=.46;                                                  // je Bild höchstens dieser Anteil einer Zahnteilung, sonst scheint das Rad stillzustehen oder rückwärts zu laufen
 let bps=60;
-/** wirkliche Drehzahl (U/min) -> Drehung im Bild (Grad je Sekunde). Steigt im selben Verhältnis wie die Drehzahl, damit man das Gasgeben sieht, und bleibt unter der Grenze, der das Auge folgen kann */
+/** wirkliche Drehzahl (U/min) -> Drehung im Bild (Grad je Sekunde). Steigt im selben Verhältnis wie die Drehzahl, solange die feinste Verzahnung das bei Höchstdrehzahl zulässt (Motor).
+ *  Sonst (Getriebe, 33 Zähne) flacher, aber bis 7000 U/min stetig: Gasgeben bleibt über den ganzen Bereich sichtbar, und kein Zahnrad scheint rückwärts zu laufen */
 export function bildtempo(n,zl=1,fein=18){
- const a=Math.abs(n);if(a<1e-6||zl<=0)return 0;const roh=LEERLAUF_BILD*zl*a/F.leerlauf,x=roh/(ANTEIL*360/fein*bps),q=x**6;
- return Math.sign(n)*roh/(1+q)**(1/6);
+ const a=Math.abs(n);if(a<1e-6||zl<=0)return 0;const leer=LEERLAUF_BILD*zl,grenze=ANTEIL*360/fein*bps,x=a/F.leerlauf;
+ const p=Math.min(1,Math.max(.2,Math.log(grenze*.97/leer)/Math.log(F.grenze/F.leerlauf)));
+ return Math.sign(n)*Math.min(grenze,leer*(x>1?x**p:x));
 }
 
 // ---------------------------------------------------------------- Zustand

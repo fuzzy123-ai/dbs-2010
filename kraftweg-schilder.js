@@ -17,7 +17,7 @@ export class Schilder{
   eltern.append(b);}
  zeige(an){this.box.hidden=!an;this.kopf=document.querySelector('header');for(const s of this.L)s.wahl=-1;}
  weg(){this.box.remove();}
- /** Liste {id,name,zahl,p:Vector3,r:Vorzugsrichtung,farbe} nach Wichtigkeit; A freie Fläche; hindernis: Punkte n/p (x,y,Gewicht) und Strecken m/s (Pfeile; ab fest nur für das Schild 'druck'), die frei bleiben sollen */
+ /** Liste {id,name,zahl,p:Vector3,r:Vorzugsrichtung,farbe} nach Wichtigkeit; A freie Fläche; hindernis: Punkte n/p (x,y,Gewicht; t=1 auf dem Antriebsstrang) und Strecken m/s (Pfeile; ab fest nur für das Schild 'druck'), die frei bleiben sollen */
  setze(liste,n,A,v,hindernis){
   const c=this.kern.camera,W=innerWidth,H=innerHeight,eng=Math.min(W,H)<480,l=A.l+8,r=A.r-8,t=A.t+(eng?8:8),b=A.b-8,max=Math.max(4,Math.min(8,Math.floor((A.r-A.l)*(A.b-A.t)/38000)));let da=0;const K=this.sperre;K.an=!!this.kopf&&!eng&&!document.body.matches('.near,.inside');if(K.an&&K.W!==W){const q=this.kopf.getBoundingClientRect();K.W=W;K.x=q.left;K.y=q.top;K.w=q.width;K.h=q.height;}
   for(let i=0;i<this.L.length;i++){const s=this.L[i],q=i<n&&da<max?liste[i]:null;let ok=!!q;
@@ -32,12 +32,13 @@ export class Schilder{
  platz(s,i,vor,l,r,t,b,hind,eng){
   let best=1e9,bw=-1,bx=0,by=0;
   for(let k=0;k<40;k++){const d=RICHT[k&7],w=WEITE[k>>3]*(eng?.72:1);const x=Math.min(r-s.w,Math.max(l,s.ax+d[0]*w-s.w/2+d[0]*s.w*.42)),y=Math.min(b-s.h,Math.max(t,s.ay+d[1]*w-s.h/2));
-   let k0=w*.35+(k===s.wahl?-34:0)-(vor?(d[0]*vor[0]+d[1]*vor[1])*46:0);if(s.ax>x-6&&s.ax<x+s.w+6&&s.ay>y-6&&s.ay<y+s.h+6)k0+=400;
+   let k0=w*.35+(k===s.wahl?-9:0)-(vor?(d[0]*vor[0]+d[1]*vor[1])*46:0);if(s.ax>x-6&&s.ax<x+s.w+6&&s.ay>y-6&&s.ay<y+s.h+6)k0+=400;
    const sx=linieX(x,y,s.w,s.h,s.ax,s.ay),sy=linieY(y,s.h,s.ay);
    for(let j=0;j<i;j++){const q=this.L[j];if(!q.an)continue;const ox=Math.min(x+s.w,q.x+q.w)-Math.max(x,q.x)+8,oy=Math.min(y+s.h,q.y+q.h)-Math.max(y,q.y)+6;if(ox>0&&oy>0)k0+=1e4;if(q.ax>x-5&&q.ax<x+s.w+5&&q.ay>y-5&&q.ay<y+s.h+5)k0+=160;
     if(trifft(sx,sy,s.ax,s.ay,q.x,q.y,q.w,q.h,3))k0+=ZUVIEL;if(trifft(q.sx,q.sy,q.ax,q.ay,x,y,s.w,s.h,3))k0+=ZUVIEL;}      // Linien laufen nie hinter fremden Schildern
    {const q=this.sperre;if(q.an&&x<q.x+q.w+8&&x+s.w>q.x-8&&y<q.y+q.h+6&&y+s.h>q.y-6)k0+=5000;}
-   for(let j=0;j<hind.n;j++){const hx=hind.p[j*3],hy=hind.p[j*3+1];if(hx>x-10&&hx<x+s.w+10&&hy>y-8&&hy<y+s.h+8)k0+=hind.p[j*3+2];}
+   for(let j=0;j<hind.n;j++){const hx=hind.p[j*3],hy=hind.p[j*3+1];if(hx>x-10&&hx<x+s.w+10&&hy>y-8&&hy<y+s.h+8)k0+=hind.p[j*3+2];
+    else if(hind.t[j]&&Math.abs(hx-s.ax)+Math.abs(hy-s.ay)>34&&trifft(sx,sy,s.ax,s.ay,hx-11,hy-11,22,22))k0+=170;}      // Bezugslinien möglichst nicht quer über den Antriebsstrang
    for(let j=0,m=s.id==='druck'?hind.m:hind.fest;j<m;j++)if(trifft(hind.s[j*4],hind.s[j*4+1],hind.s[j*4+2],hind.s[j*4+3],x,y,s.w,s.h,8))k0+=260;
    if(k0<best){best=k0;bw=k;bx=x;by=y;}}
   if(best>=ZUVIEL)return false;s.wahl=bw;s.x=bx;s.y=by;s.sx=linieX(bx,by,s.w,s.h,s.ax,s.ay);s.sy=linieY(by,s.h,s.ay);

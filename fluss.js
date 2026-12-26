@@ -86,7 +86,9 @@ export function sparsam(wurzel){
 const EBENE=30,warm=new WeakMap();let ziel=null,auge=null;
 const merkmal=(o,m)=>o.geometry.id+(o.isInstancedMesh?'i':o.morphTargetInfluences?'m':'')+(m.version);
 /** L: Object3D (mit allem darunter) oder [Netz, Stoff], wenn der Stoff erst später getauscht wird. nebenher: hält an, solange der sichtbare Abschnitt wartet. knapp: nur die Programme übersetzen, hochgeladen wird beim ersten Zeichnen */
-export async function waerme(kern,L,nebenher=false,knapp=false){
+let laeufe=0;export const amWaermen=()=>laeufe>0;
+export async function waerme(...a){laeufe++;try{return await waermeEcht(...a);}finally{laeufe--;}}
+async function waermeEcht(kern,L,nebenher=false,knapp=false){
  const r=kern.renderer,N=[],nimm=(o,m)=>{if(!m||!o.geometry?.attributes.position)return;for(const s of Array.isArray(m)?m:[m]){let w=warm.get(s);if(!w)warm.set(s,w=new Set());const k=merkmal(o,s);if(!w.has(k)){knapp||w.add(k);N.push([o,s]);}}},weiter=nebenher?async()=>{while(dringend())await new Promise(ok=>setTimeout(ok,60));await luft();}:luft;
  for(const q of Array.isArray(L)?L:[L])Array.isArray(q)?nimm(...q):q.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine)nimm(o,o.material);});
  try{

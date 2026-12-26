@@ -38,7 +38,8 @@ export function schalte(A,g){                                   // Gang wählen;
 }
 const E={pedal:0,bremse:0,gas:0,gang:0,kurve:0,anlasser:false};
 export function takt(A,dt){
- const w=A.wunsch;A.ereignis='';A.gas=zu(A.gas,w.gas,dt*(w.gas>A.gas?3.2:6));A.bremse=zu(A.bremse,w.bremse,dt*6);A.hand=zu(A.hand,w.hand,dt*3.2);A.lenk=zu(A.lenk,w.lenk,dt*2.2);
+ const w=A.wunsch;A.ereignis='';A.gas=zu(A.gas,w.gas,dt*(w.gas>A.gas?3.2:6));A.bremse=zu(A.bremse,w.bremse,dt*6);A.hand=zu(A.hand,w.hand,dt*3.2);const an=A.anschlag??1;if(Math.abs(w.lenk)>an)w.lenk=Math.sign(w.lenk)*an;A.lenk=zu(A.lenk,w.lenk,dt*2.2);      // anschlag: Lenkanschlag 0..1, kleiner mit Umbauten, deren Reifen sonst streifen
+ 
  let z=A.z;const nM=z.oM/U,wechselt=w.gang!==z.gang||z.ziel!==w.gang;let p=w.kupplung,tempo=5;
  if(A.auto){                                                    // wie eine Fliehkraftkupplung: das übertragbare Moment steigt mit der Motordrehzahl, beim Schalten und im Stand trennt sie ganz
   if(A.anlassen>0||wechselt){p=1;tempo=9;}

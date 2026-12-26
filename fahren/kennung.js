@@ -42,7 +42,7 @@ export function griff(b,e){
   g.soll=()=>s.frei[K]||0;g.tempo=7;g.tippe=()=>{s.frei[K]=R?R[(R.indexOf(naechste(R,s.frei[K]))+1)%R.length]:Math.abs((s.frei[K]||0)-E)<Math.abs(E)*.5?(x.von<0&&x.bis>0?(E>0?x.von:x.bis):0):E;b.version++;};
   g.ziehbar=true;g.ziehe=v=>{s.frei[K]=klemm(v,Math.min(x.von,x.bis),Math.max(x.von,x.bis));b.version++;};g.los=()=>{if(R)s.frei[K]=naechste(R,s.frei[K]);b.version++;};if(R&&R.length===2&&Math.abs(E)>20&&x.art==='drehen')g.status=()=>Math.abs(s.frei[K])>Math.abs(E)*.5?'offen':'zu';return g;}
  if(x.art==='fest'&&!/^(licht|leuchte|leselicht|innen|kenn|ambiente|einstieg|fussraum|kl_|led_|anzeige|display|monitor|nadel|zeiger|uhr)/.test(id)){g.leer=true;return g;}      // steht nur dabei: Schalterplatte, Zierleiste, Tankmulde
- if(x.mit&&!/^scheibe/.test(id)){g.leer=true;g.folgt=true;return g;}      // Gasfedern, Spurstangen: gehen von selbst mit
+ if(x.mit&&!/^scheibe_tuer/.test(id)){g.leer=true;g.folgt=true;return g;}      // Gasfedern, Spurstangen: gehen von selbst mit
  // ----- Baugruppen
  if(e.gross){if(id==='tuer')return klapp('tuer_'+lr,T['tuer_'+lr]);if(id==='haube')return klapp('haube',T.haube);if(/^heck/.test(id))return klapp('heck',T.heck);if(/^lenkung/.test(id)||/^rad/.test(id)){g.fremd=/^rad/.test(id)?id:'lenkung';return g;}}
  if(/^sitz_?lehne|^lehne/.test(id)){const o=vorz(e,0)<0?1:-1,vorn=o>0?x.bis:x.von,m=Math.min(12,Math.abs(x.von)||12,Math.abs(x.bis)||12);g.soll=()=>b.ist['klapp_'+lr]*vorn+(1-b.ist['klapp_'+lr])*b.ist['lehne_'+lr]*o*m;g.tempo=60;return g;}
@@ -67,7 +67,7 @@ export function griff(b,e){
  if(/wasch/.test(id)&&x.taster){g.soll=()=>g.gedrueckt||b.kurz.has(K)?E:0;g.tempo=30;g.druck=T.waschen;g.tippe=()=>{b.kurz.set(K,.3);T.waschen(true);T.waschen(false);};g.status=()=>s.waschen?'wäscht':'aus';return g;}
  if(/hupe/.test(id)){g.soll=()=>s.hupe?E:0;g.druck=T.hupe;g.tempo=30;g.status=()=>s.hupe?'gedrückt':'';return g;}
  // ----- Licht
- if(/^schalter_licht|^licht_?schalter/.test(id))return stufen('licht',3,T.licht,LICHT);
+ if(/^schalter_licht|^licht_?schalter/.test(id)){stufen('licht',3,T.licht,LICHT);g.rund=x.art==='drehen'&&Math.abs(E)>30;return g;}
  if(/hell|dimm/.test(id)&&/regler|rad/.test(id))return knopf('hell',.15,1,T.hell,pc);
  if(/^kl_/.test(id))return lampe(()=>{},()=>an(b.licht[id]));
  if(/^led_/.test(id))return lampe(/dsc/.test(id)?T.dsc:/daempf/.test(id)?T.daempfer:/park/.test(id)?T.park:/nebel/.test(id)?T.nebel:null,()=>an(b.licht[id]));
@@ -80,7 +80,7 @@ export function griff(b,e){
   if(/nebel/.test(id))return lampe(T.nebel,()=>an(s.nebel));if(/fern/.test(id))return lampe(T.fern,()=>an(s.fern));if(/abblend/.test(id))return lampe(()=>T.licht(s.licht===2?0:2),()=>an(s.licht===2));
   return lampe(()=>T.licht(s.licht?0:1),()=>LICHT[s.licht]);}
  // ----- Türen, Fenster, Klappen
- if(/^scheibe/.test(id)){klapp('fenster_'+lr,T['fenster_'+lr]);const m=x.mit?Math.max(...x.mit.k.map(q=>Math.abs(q[1]))):x.art==='schieben'?b.scheibe:Math.abs(E)*.04;g.soll=()=>Math.max(b.ist['fenster_'+lr],s['tuer_'+lr]>.01||b.ist['tuer_'+lr]>.004?Math.min(1,m/Math.abs(E||1)):0)*E;g.tempo=26;return g;}      // rahmenlose Tür: die Scheibe senkt sich beim Öffnen um wenige Millimeter
+ if(/^scheibe_tuer/.test(id)){klapp('fenster_'+lr,T['fenster_'+lr]);const m=x.mit?Math.max(...x.mit.k.map(q=>Math.abs(q[1]))):x.art==='schieben'?b.scheibe:Math.abs(E)*.04;g.soll=()=>Math.max(b.ist['fenster_'+lr],s['tuer_'+lr]>.01||b.ist['tuer_'+lr]>.004?Math.min(1,m/Math.abs(E||1)):0)*E;g.tempo=26;return g;}      // rahmenlose Tür: die Scheibe senkt sich beim Öffnen um wenige Millimeter
  if(/fenster/.test(id)){let q=lr;if(/rechts|beifahrer|_r$/.test(id))q='r';else if(/links|fahrer$|_l$/.test(id)&&e.seite!=='rechts')q='l';const runter=vorz(e,1)<0?1:-1,k='fenster_'+q;      // Tippen fährt ganz durch, Halten fährt, solange man hält
   g.soll=()=>{const r=g.gedrueckt||(b.kurz.has(K)?(s[k]>.5?1:-1):0);return r?(r*runter>0?x.bis:x.von)||E:0;};g.tempo=25;g.druckRichtung=()=>s[k]>.5?-1:1;g.halte=r=>{b.zuend(1);b.set(k,klemm(b.ist[k]+r*.04,0,1));};g.tippe=()=>{b.kurz.set(K,.25);T[k]();};g.status=()=>offen(s[k]);return g;}
  if(/tueroeffner|tuergriff|tuer_auf/.test(id)){taster(T['tuer_'+lr],()=>'Tür '+SEITE[lr]+' '+offen(s['tuer_'+lr]));g.tippe=()=>{T['tuer_'+lr]();b.kurz.set(K,.45);};g.tempo=16;return g;}

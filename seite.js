@@ -91,7 +91,7 @@ function kanaele(y){const z=szenen.find(q=>y<q[0]);if(z[1])return z[1](y,K);
 
 // ---------- Gezeigte Stelle ys: kommt je Bild aus rollen.js. Mit reduzierter Bewegung springt das Bild von Halt zu Halt.
 let ys=0,letztes=null,sprungNr=0,dunkel=0;
-function halte(y){const o=ort(y);if(o.u)return o.u<.5?yBei(o.id,1):AB[o.i+1].y;const P={drehung:[0,.31,.56,.88],explosion:[0,.4,.7,1],motor:[.5],getriebe:[.5],kraftweg:[0,...Array.from({length:10},(_,i)=>kwP(i))]}[o.id];if(!P)return yBei(o.id,.3);return yBei(o.id,P.reduce((a,b)=>Math.abs(b-o.p)<Math.abs(a-o.p)?b:a));}
+function halte(y){const o=ort(y);if(o.u)return o.u<.5?yBei(o.id,1):AB[o.i+1].y;const P={drehung:[0,.31,.56,.88],explosion:[0,.27,.52,1],motor:[.5],getriebe:[.5],kraftweg:[0,...Array.from({length:10},(_,i)=>kwP(i))]}[o.id];if(!P)return yBei(o.id,.3);return yBei(o.id,P.reduce((a,b)=>Math.abs(b-o.p)<Math.abs(a-o.p)?b:a));}
 const R=rollen({AB,V:()=>V,ort,halte,kamera:y=>kanaele(y),schnitt:i=>SCHNITT.includes(AB[i].id)});R.sprung=y=>gehe(y);
 // ---------- Drehen und Zoomen von Hand: ein Versatz auf der Kamerafahrt, der beim Weiterscrollen verschwindet
 const hand={az:0,el:0,zoom:0},handZ={az:0,el:0,zoom:0};
@@ -242,7 +242,7 @@ $('inhalt').addEventListener('focusin',e=>{const s=e.target.closest('main>sectio
 // ---------- Vollbildbereich: Cockpit und Technik im Einzelnen
 let vorher=null;
 async function tiefAn(n,ziel,knopf){
- if(app.tief||!bereit)return;vorher={y:R.ziel,knopf,b:wunsch};teile.waehle('');try{history.scrollRestoration='manual';setTimeout(()=>{history.scrollRestoration='auto';});}catch{}      // sonst springt der Browser beim Zurückgehen zum zuletzt angeklickten Menüpunkt
+ if(app.tief||!bereit)return;vorher={y:R.ziel,o:{...ort(R.ziel)},mass,knopf,b:wunsch};teile.waehle('');try{history.scrollRestoration='manual';setTimeout(()=>{history.scrollRestoration='auto';});}catch{}      // sonst springt der Browser beim Zurückgehen zum zuletzt angeklickten Menüpunkt
  app.tief=n;document.documentElement.classList.add('fest');document.body.classList.add('tief');document.body.dataset.bereich=n;$('inhalt').inert=true;$('dock').hidden=false;$('zurueck').hidden=false;canvas.style.opacity='';buehne.zeigtBereich=true;technikGruppe.visible=true;document.body.style.setProperty('--bild','1');document.body.dun='';
  state.t=0;art='tief';const tiefer=ws?.U.stelleLage(n==='werkstatt'?'auto':n==='fahren'?'cockpit':'serie')||0;layout();if(tiefer){kern.camera.position.y+=tiefer;kern.controls.target.y+=tiefer;}handZ.az=handZ.el=handZ.zoom=hand.az=hand.el=hand.zoom=0;B.vollbild(true);dockMessen();$('zurueck').focus({preventScroll:true});
  try{history.pushState({tief:n},'');}catch{}
@@ -252,6 +252,7 @@ async function tiefAn(n,ziel,knopf){
 function tiefAus(zurueck=false){
  if(!app.tief)return;const hoeher=ws?.U.stelleLage('auto')||0;if(hoeher){kern.camera.position.y+=hoeher;kern.controls.target.y+=hoeher;}const k=jetzt(kanaele(ys)[0]),fahren=app.tief==='fahren';app.tief='';if(!zurueck){try{if(history.state?.tief)history.back();}catch{}}
  document.documentElement.classList.remove('fest');document.body.classList.remove('tief');delete document.body.dataset.bereich;$('inhalt').inert=false;$('dock').hidden=true;$('zurueck').hidden=true;$('karte').hidden=true;B.vollbild(false);
+ if(vorher.mass!==mass)vorher.y=yBei(vorher.o.id,vorher.o.p,vorher.o.u);      // inzwischen gedreht oder Fenster geändert: gleiche Stelle, andere Pixelzahl
  scrollTo({top:vorher.y,behavior:'instant'});ys=calm?halte(vorher.y):klemm(vorher.y,0,AB.at(-1).y);B.bereichAus();ist='';art='';schluessel='';uAlt=-1;letztes=null;buehne.zeigtBereich=false;messen();
  const ziel=kanaele(ys).slice();if(fahren&&k[2]<.6||calm){ueber=null;canvas.style.transition='none';canvas.style.opacity=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{canvas.style.transition='opacity .5s';canvas.style.opacity='';setTimeout(()=>canvas.style.transition='',520);}));}else{k[0]=nahe(k[0],ziel[0]);ueber={k,u:0};}
  vorher.knopf?.focus({preventScroll:true});wake();
@@ -266,7 +267,7 @@ $('mehr-systeme').onclick=e=>tiefAn('technik',{system},e.currentTarget);
 /** Platz für die Leiste der Rundfahrt schaffen oder zurückgeben; das Bild gleitet in den neuen Ausschnitt */
 function leiste(h){if(leisteMass()===h)return;const k=jetzt(kanaele(ys)[0]),eigen=eigeneKamera();if(eigen)BM[art].gleite?.();document.body.dataset.leiste=h;if(!bereit)return;messen();for(const n in BM)BM[n].passt();if(!eigen&&!calm)ueber={k,u:0};wake();}
 // ---------- Größe: nur bei echter Änderung neu rechnen, nicht wenn am Handy die Adressleiste einfährt
-let mass='';const groesse=()=>{const m=[document.documentElement.clientWidth,$('mass').offsetHeight,canvas.clientHeight].join();if(m===mass)return;const alt=letztes&&{...letztes};mass=m;if(wsFest){wsBild=wsFest.f;wsFest=null;}if(sysTexte)systemText();messen();if(alt&&!app.tief){const y=yBei(alt.id,alt.p,alt.u);scrollTo({top:y,behavior:'instant'});ys=klemm(scrollY,0,AB.at(-1).y);}if(app.tief)dockMessen();if(ist.startsWith('technik:sys')&&!app.tief&&T())T().api.schalteSystem(system,true);wake();};
+let mass='';const groesse=()=>{const m=[document.documentElement.clientWidth,$('mass').offsetHeight,canvas.clientHeight,devicePixelRatio].join();if(m===mass)return;const alt=letztes&&{...letztes};mass=m;if(wsFest){wsBild=wsFest.f;wsFest=null;}if(sysTexte)systemText();messen();if(alt&&!app.tief){const y=yBei(alt.id,alt.p,alt.u);scrollTo({top:y,behavior:'instant'});ys=klemm(scrollY,0,AB.at(-1).y);}if(app.tief)dockMessen();if(ist.startsWith('technik:sys')&&!app.tief&&T())T().api.schalteSystem(system,true);wake();};
 new ResizeObserver(groesse).observe($('mass'));addEventListener('resize',groesse);canvas.addEventListener('scroll',()=>{canvas.scrollTop=0;});
 if('scrollRestoration'in history)history.scrollRestoration='auto';
 
@@ -278,7 +279,7 @@ async function lade(){
  const L=$('laden'),t=$('laden-text');L.hidden=false;t.textContent='Das Auto wird geladen';
  try{B.init();const d=await datei('dbs.glb',{laenge:14.5e6,melde:a=>{L.style.setProperty('--p',a);const n='Das Auto wird geladen, '+Math.round(a*100)+nb+'%';if(t.textContent!==n)t.textContent=n;}});t.textContent='Das Auto wird aufgebaut';if(!parts.length)await B.build(d);ws??=werkstatt(kern,wsSeite);
   B.scene.add(technikGruppe,lernGruppe);teile=einzelteile(kern,{flaeche:()=>AB[NR.teile].A,oeffne:id=>gehe(ruhe(id))});teile.start();tasten=bedienen({blick,sage:x=>{say(x);setTimeout(()=>say(''),2500);}});
-  messen();mass=[W,V,canvas.clientHeight].join();if(ws.geteilt)scrollTo({top:ruhe('schluss'),behavior:'instant'});ys=calm?halte(scrollY):klemm(scrollY,0,AB.at(-1).y);bereit=true;zustand(ort(ys));tafeln(ort(ys));B.starte();L.hidden=true;
+  messen();mass=[W,V,canvas.clientHeight,devicePixelRatio].join();if(ws.geteilt)scrollTo({top:ruhe('schluss'),behavior:'instant'});ys=calm?halte(scrollY):klemm(scrollY,0,AB.at(-1).y);await B.vorab();bereit=true;zustand(ort(ys));tafeln(ort(ys));B.starte();L.hidden=true;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('da');canvas.style.transition='opacity .9s';setTimeout(()=>canvas.style.transition='',950);}));
   setTimeout(()=>B.hole('fahren').catch(e=>console.error(e)).then(()=>sachte(()=>B.vorbereiten('a',()=>true))).then(()=>sachte(()=>B.vorbereiten('b',p=>ACHSE.has(p.name)))).then(()=>sachte(()=>B.vorbereiten('c',p=>ROHR.has(p.name)))),1200);
   import('./fuehrung.js').catch(e=>console.error(e));      // Rundfahrt: Play-Knopf

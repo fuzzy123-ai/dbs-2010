@@ -17,9 +17,9 @@ export function verschmelzeDann(teile,glatt=false,raster=0){const g=new THREE.Bu
 export const fertig=()=>Promise.all(laufend);
 const ANDERS={schnitt:[.17,.175,.18,.5,.6],carbon2:[.050,.054,.060,.34,.55],tyre:[.030,.030,.032,.78,0]};      // Schnittflächen hier neutral: Rot ist die Kraft
 function stoffwerte(mesh){const m=(mesh.userData.mat||mesh.material),n=m.name,x=ANDERS[n],c=x||[m.color.r,m.color.g,m.color.b,m.roughness??.5,m.metalness??0];return[255*Math.sqrt(Math.min(1,c[0])),255*Math.sqrt(Math.min(1,c[1])),255*Math.sqrt(Math.min(1,c[2])),255*c[3],255*c[4]];}
-/** Netze unter einem Knoten mit ihrer Lage relativ zu ihm; weiter() entscheidet, ob ein benannter Kindknoten dazugehört */
+/** Netze unter einem Knoten mit ihrer Lage relativ zu ihm; weiter() entscheidet, ob ein benannter Kindknoten dazugehört. Die Hilfsnetze der durchsichtigen Karosserie (technik-haupt.js, userData.tiefe) sind keine Bauteile und bleiben draußen */
 export function netze(wurzel,weiter=()=>true,aus=[],M=new THREE.Matrix4()){
- for(const c of wurzel.children){if(NAME(c)&&!weiter(NAME(c),c))continue;const X=c.matrixAutoUpdate?new THREE.Matrix4().compose(c.position,c.quaternion,c.scale):c.matrix.clone();const L=c.userData?.fn?M.clone():M.clone().multiply(X);if(c.isMesh)aus.push({mesh:c,matrix:L});netze(c,weiter,aus,L);}
+ for(const c of wurzel.children){if(c===wurzel.userData.tiefe||NAME(c)&&!weiter(NAME(c),c))continue;const X=c.matrixAutoUpdate?new THREE.Matrix4().compose(c.position,c.quaternion,c.scale):c.matrix.clone();const L=c.userData?.fn?M.clone():M.clone().multiply(X);if(c.isMesh)aus.push({mesh:c,matrix:L});netze(c,weiter,aus,L);}
  return aus;
 }
 

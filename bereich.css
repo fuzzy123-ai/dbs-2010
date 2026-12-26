@@ -1,6 +1,8 @@
 /* Abschnitte Motor, Getriebe, Kraftweg: eine schmale Karte mit Überschrift, Text und kleiner Steuerung. Farben kommen von der Seite (--ink, --dim, --line, --on, --onink, --mark, --bg, --solid) */
 .ba{position:relative;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.45;color:var(--ink,#f1f2f3)}
-.ba::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-400px -100px -400px -400px;background:linear-gradient(90deg,var(--bg,#131416) calc(100% - 100px),#13141600)}
+.ba::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-400px -300px -400px -400px;background:linear-gradient(90deg,var(--bg,#131416) calc(100% - 300px),#131416e0 calc(100% - 240px),#13141680 calc(100% - 150px),#13141630 calc(100% - 65px),#13141600)}
+/* Getriebe: Welle und Schilder beginnen gleich neben der Karte, darum ein kurzer Verlauf, und die Schilder liegen darüber */
+@media(min-width:761px) and (min-height:481px){.ba-getriebe::before{right:-150px;background:linear-gradient(90deg,var(--bg,#131416) calc(100% - 150px),#131416cc calc(100% - 115px),#13141680 calc(100% - 80px),#13141633 calc(100% - 42px),#1314160d calc(100% - 16px),#13141600)}body[data-ab=getriebe]:not(.tief) .schilder{z-index:2}}
 .ba-motor::before,.ba-getriebe::before{opacity:0;transition:opacity .5s}.ba.nah::before,.ba-getriebe::before{opacity:1}
 .ba.allein{position:fixed;z-index:3;left:clamp(20px,4.4vw,72px);top:50%;transform:translateY(-50%);width:clamp(300px,27vw,392px)}
 .ba [hidden]{display:none!important}
@@ -45,6 +47,15 @@
  .ba-wechsel .ba-nah{padding:0 8px;font-size:14px}.ba-takte{gap:4px 9px;font-size:13px}.ba-takte span{gap:5px}
 }
 @media(min-width:761px) and (max-height:800px) and (min-height:481px){.ba{gap:10px}.ba-grund,.ba-info{min-height:120px}.ba h2{font-size:28px}}
+/* Niedrige Fenster (kleine Laptops): dichter, damit nichts unter den Seitennamen rutscht */
+@media(min-width:761px) and (max-height:760px) and (min-height:481px){
+ .ba{gap:8px}.ba p{font-size:15px;line-height:1.4}.ba-text{margin-top:7px!important}.ba-grund,.ba-info{min-height:102px}.ba-kraftweg .ba-grund{min-height:132px}.ba-wechsel{margin-top:4px}
+ .ba-rechnung{padding:5px 0;font-size:14.5px}.ba-rechnung div{line-height:21px}
+ .ba-steuer .bf,.ba-steuer .bf:not(.allein){--h:112px;gap:8px 10px}.ba-steuer .bf-kulisse{height:112px;width:150px}.ba-steuer .bf-satz{min-height:40px;font-size:14.5px;line-height:1.35}
+ .ba-steuer .bf-anz{height:98px;grid-template:1fr auto/98px minmax(0,1fr);gap:4px 14px}.ba-steuer .bf-uhr{width:98px;height:98px}.ba-steuer .bf-wert{line-height:22px}
+ .ba-steuer .bf .bf-schalter{min-height:38px}
+}
+@media(min-width:761px) and (max-height:760px) and (min-height:481px) and (pointer:fine){.ba-wechsel button,.ba-steuer .bf .bf-start{min-height:38px}.ba-steuer .bf .bf-schalter{min-height:32px}.ba-stationen button{min-height:32px}}
 /* Kraftweg */
 .ba-kraftweg .ba-grund{min-height:150px}.ba-kraftweg h2{font-size:clamp(25px,2.2vw,34px)}
 .ba-leistung{font-size:15px!important;font-variant-numeric:tabular-nums;min-height:22px;color:var(--ink)!important}

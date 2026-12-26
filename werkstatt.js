@@ -42,12 +42,15 @@ const BLICK={ganz:{az:-52,el:13},front:{az:-66,el:9,teile:['Frontschürze'],mal:
 
 let W=null;
 export function werkstatt(kern,seite){
- const U=kern.umbau=aufbau(kern),{state}=kern,F=()=>kern.funktion;let vorf=null,ansicht='',eigen=false,imAbschnitt=false,katalogDa=false,offen=null,uhr=0;
+ const U=kern.umbau=aufbau(kern),{state}=kern,F=()=>kern.funktion;U.sanft=()=>WEICH.ms>0;const SERIENLACK='#'+U.stoffe.get('paint').color.getHexString();      // vor der ersten Farbe gelesen
+ let vorf=null,ansicht='',eigen=false,imAbschnitt=false,katalogDa=false,offen=null,uhr=0;
  // ---------- Gemerkter oder geteilter Stand: Farben sofort, vor dem ersten Bild
  const ausLink=/^#w=(.+)$/.exec(location.hash)?.[1],entziffere=t=>{try{return lies(decodeURIComponent(t));}catch{return null;}},geteilt=ausLink&&entziffere(ausLink),gemerkt=lies(lager.hole(SCHLUESSEL)||''),anfang=geteilt||gemerkt;
  if(anfang){U.faerbe(anfang);offen=Object.keys(anfang.wahl).length?anfang.wahl:null;}
  if(geteilt&&gemerkt&&kodiere(geteilt)!==kodiere(gemerkt))lager.setze(EIGEN,kodiere(gemerkt));if(ausLink)try{history.replaceState(history.state,'',geteilt?'#schluss':location.pathname+location.search);}catch{}
- const stand=()=>{const s=U.stand();s.wahl={...offen,...Object.fromEntries(U.fehlend),...s.wahl};return s;},merke=()=>{clearTimeout(uhr);uhr=setTimeout(()=>{if(vorf)return;const c=kodiere(stand());lager.setze(SCHLUESSEL,c==='1'?null:c);},250);};
+ const stand=()=>{const s=U.stand();s.wahl={...offen,...Object.fromEntries(U.fehlend),...s.wahl};return s;},speichere=()=>{clearTimeout(uhr);uhr=0;if(vorf)return;const c=kodiere(stand());lager.setze(SCHLUESSEL,c==='1'?null:c);},merke=()=>{clearTimeout(uhr);uhr=setTimeout(speichere,250);};
+ // Wer die Seite verlässt, bevor die Uhr abläuft, verliert nichts
+ const gehtWeg=()=>{if(uhr)speichere();};addEventListener('pagehide',gehtWeg);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')gehtWeg();});
 
  // ---------- Gerüst
  const tafel=$('ws-tafel'),mehr=$('ws-mehr'),gruppen=el('div','ws-gruppen',tafel),inhalt=el('div','ws-inhalt',tafel),meldung=el('div','ws-meldung',tafel),unten=el('div','ws-unten',$('ws-tafel').parentElement);
@@ -60,18 +63,18 @@ export function werkstatt(kern,seite){
  const blickVon=g=>{const f=g.felder[g.feld];return f?typeof f.blick==='function'?f.blick():f.blick:g.blick;};
  function oeffne(id,feld='',gewollt=false){const g=G[id];if(!g||g.taste?.hidden)return;if(id!=='mehr')letzte=id;gruppe=id;for(const k in G){G[k].el.hidden=k!==id;if(G[k].taste)druck(G[k].taste,k===id);}druck(mehrB,id==='mehr');if(feld&&g.felder[feld]&&!g.felder[feld].b.hidden)zeigeFeld(g,feld);inhalt.scrollTop=0;if(gewollt&&id!=='mehr')schau(blickVon(g));neu();}
  let mUhr=0;function melde(text,taste='',fn=null,dauer=6000){clearTimeout(mUhr);delete meldung.dataset.art;meldung.replaceChildren();meldung.hidden=!text;if(!text)return;el('span','',meldung,text);if(taste)knopf(meldung,taste,()=>{melde('');fn();});if(dauer)mUhr=setTimeout(()=>melde(''),dauer);}
- const mitVorf=fn=>async(...a)=>{if(meldung.dataset.art==='zurueck')melde('');if(vorf)await abbrechen();return fn(...a);};                // jede eigene Wahl beendet die Vorführung und das Angebot, den vorigen Schritt zurückzunehmen
+ const endeAngebot=()=>{if(meldung.dataset.art==='zurueck')melde('');},mitVorf=fn=>async(...a)=>{endeAngebot();if(vorf)await abbrechen();return fn(...a);};                // jede eigene Wahl beendet die Vorführung und das Angebot, den vorigen Schritt zurückzunehmen
 
  // ---------- Farbfelder
  function farbfelder(p,liste,was,name,mitArt=false){
   const box=el('div','ws-farben',p),B=[];box.setAttribute('role','group');box.setAttribute('aria-label',name);
   const setze=mitVorf((wert,art)=>{const w=was();U.farbe(w,wert,art,WEICH);});
   const zeichne=()=>{box.replaceChildren();B.length=0;for(const[n,c,art]of liste()){const b=knopf(box,'',()=>{const w=was();setze(c,mitArt&&c&&artFest[w]||art);if(!c)artFest[w]=null;},'ws-farbe',n);b.title=n;b.style.setProperty('--c',c||GRUNDTON[was()]);B.push([b,c]);}
-   const l=el('label','ws-farbe eigen',box);l.title='Eigene Farbe';l.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';const i=el('input','',l);i.type='color';i.setAttribute('aria-label','Eigene Farbe, '+name);i.oninput=()=>{const w=was();if(vorf){abbrechen().then(()=>U.farbe(w,i.value,U.ART[w]));return;}U.farbe(w,i.value,artFest[w]||(w in U.ART?U.farben[w]?U.ART[w]:'metallic':undefined));};B.eigen=[l,i];};
+   const l=el('label','ws-farbe eigen',box);l.title='Eigene Farbe';l.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';const i=el('input','',l);i.type='color';i.setAttribute('aria-label','Eigene Farbe, '+name);i.oninput=()=>{const w=was();endeAngebot();if(vorf){abbrechen().then(()=>U.farbe(w,i.value,U.ART[w]));return;}U.farbe(w,i.value,artFest[w]||(w in U.ART?U.farben[w]?U.ART[w]:'metallic':undefined));};B.eigen=[l,i];};
   zeichne();let alt='';
   const f=()=>{const w=was(),v=U.farben[w]&&U.farben[w]!==GRUNDTON[w]?U.farben[w]:null;if(alt!==w){alt=w;zeichne();}let da=false;for(const[b,c]of B){const an=(c||null)===v;da||=an;druck(b,an);}const[l,i]=B.eigen;l.classList.toggle('an',!da);const c=da?'':v;if(!da)l.style.setProperty('--c',v);else l.style.removeProperty('--c');const x=v||GRUNDTON[w];if(document.activeElement!==i&&i.value!==x)i.value=x;};
   auffrischen.push(f);return box;}
- const GRUNDTON={lack:'#404246',zweitlack:'#4b4e54',felge:'#b9bdc2',felge2:'#17181a',sattel:'#191a1c',licht:'#8fe6ff',leder:'#17161a',naht:'#a5a8ab'},artFest={},hat=n=>{for(const p in U.platz)if(!U.platz[p].aus&&U.platz[p].knoten.some(k=>k.netze.some(m=>m.userData.mat.name===n)))return true;return false;};
+ const GRUNDTON={lack:SERIENLACK,zweitlack:'#4b4e54',felge:'#b9bdc2',felge2:'#17181a',sattel:'#191a1c',licht:'#8fe6ff',leder:'#17161a',naht:'#a5a8ab'},artFest={},hat=n=>{for(const p in U.platz)if(!U.platz[p].aus&&U.platz[p].knoten.some(k=>k.netze.some(m=>m.userData.mat.name===n)))return true;return false;};
  /** Umschalter zwischen zwei Farben, nur sichtbar, wenn ein Umbauteil die zweite benutzt */
  function doppel(p,a,b,stoff){let w=a[0];const r=el('div','ws-wahl ws-doppel',p);r.setAttribute('role','group');r.setAttribute('aria-label','Welche Fläche?');const B=[a,b].map(([k,n])=>[knopf(r,n,()=>{w=k;neu();}),k]);auffrischen.push(()=>{const h=hat(stoff);if(r.hidden===h)r.hidden=!h;if(!h)w=a[0];for(const[x,k]of B)druck(x,k===w);});return()=>w;}
  const farbname=(liste,was)=>{const w=was(),v=U.farben[w]||null;return liste().find(([,c])=>(c||null)===v)?.[0]||'Eigene Farbe';};
@@ -95,10 +98,13 @@ export function werkstatt(kern,seite){
  {const g=neueGruppe('raeder','Räder'),a=neuesFeld(g,'felgen','Felgen','felgen');auswahl(a,()=>'felgen');const was=doppel(a,['felge','Felge'],['felge2','Zweitfarbe'],'rim2'),L=()=>was()==='felge'?FELGEN:FELGEN2;farbfelder(a,L,was,'Felgenfarbe');const n=el('p','ws-name',a);auffrischen.push(()=>{const t=farbname(L,was);if(n.textContent!==t)n.textContent=t;});
   const b=neuesFeld(g,'reifen','Reifen','reifen');auswahl(b,()=>'reifen');auffrischen.push(()=>{const da=U.katalog.saetze.some(s=>U.teilVon('reifen',s.id));if(g.felder.reifen.b.hidden===da){g.felder.reifen.b.hidden=!da;if(!da&&g.feld==='reifen')zeigeFeld(g,'felgen');}});
   const c=neuesFeld(g,'bremsen','Bremsen','bremsen');farbfelder(c,()=>SATTEL,()=>'sattel','Farbe der Bremssättel');const m=el('p','ws-name',c);auffrischen.push(()=>{const t='Bremssättel '+farbname(()=>SATTEL,()=>'sattel').toLowerCase();if(m.textContent!==t)m.textContent=t;});
-  const h=neuesFeld(g,'hoehe','Höhe','hoehe');regler(h,'Höhe des Aufbaus',-40,80,5,()=>Math.round(U.lage.y*1000),v=>U.hoehe(v/1000),v=>v?(v>0?'+':'−')+Math.abs(v)+nb+'mm':'wie ab Werk',0);el('p','ws-text',h,'Hebt oder senkt den Aufbau, die Räder bleiben stehen.');}
+  const h=neuesFeld(g,'hoehe','Höhe','hoehe');const hr=regler(h,'Höhe des Aufbaus',-40,80,5,()=>Math.round(U.hoeheEcht*1000),v=>U.hoehe(v/1000),v=>v?(v>0?'+':'−')+Math.abs(v)+nb+'mm':'wie ab Werk',0);const ht=el('p','ws-text',h);
+  // so weit, wie kein Reifen streift (U.grenzen, gemessener Freigang)
+  auffrischen.push(()=>{const{min,max}=U.grenzen();let a=Math.max(-40,Math.ceil(min*200-.01)*5),b=Math.min(80,Math.floor(max*200+.01)*5);if(b<=a)a=b=Math.round(U.hoeheEcht*1000);      // kein ganzer Schritt Spielraum
+   const t=a===b?'Mit diesen Teilen bleibt nur diese Höhe.':'Hebt oder senkt den Aufbau, die Räder bleiben stehen.'+(a>-40||b<80?' Der Bereich endet, wo mit diesen Teilen ein Reifen streifen würde.':'');hr.bereich(a,b);if(ht.textContent!==t)ht.textContent=t;});}
  function regler(p,name,von,bis,schritt,hole,setze,wort,serie){const l=el('label','ws-regler',p),k=el('span','',l,name),o=el('output','',l),r=el('input','',l);r.type='range';r.min=von;r.max=bis;r.step=schritt;
-  r.oninput=()=>{let v=+r.value;if(Math.abs(v-serie)<=(bis-von)*.015)v=serie;if(vorf)abbrechen().then(()=>setze(v));else setze(v);};r.ondblclick=()=>{r.value=serie;r.oninput();};
-  auffrischen.push(()=>{const v=hole();if(document.activeElement!==r||Math.abs(+r.value-v)>(bis-von)*.02)r.value=v;const t=wort(v);if(o.textContent!==t){o.textContent=t;r.setAttribute('aria-valuetext',t);}r.style.setProperty('--w',(v-von)/(bis-von));});return l;}
+  r.oninput=()=>{endeAngebot();let v=+r.value;if(Math.abs(v-serie)<=(bis-von)*.015&&serie>=von&&serie<=bis)v=serie;if(vorf)abbrechen().then(()=>setze(v));else setze(v);};r.ondblclick=()=>{r.value=serie;r.oninput();};
+  auffrischen.push(()=>{const v=hole();if(document.activeElement!==r||Math.abs(+r.value-v)>(bis-von)*.02)r.value=v;const t=wort(v);if(o.textContent!==t){o.textContent=t;r.setAttribute('aria-valuetext',t);}r.style.setProperty('--w',bis>von?Math.min(1,Math.max(0,(v-von)/(bis-von))):0);});l.bereich=(a,b)=>{if(a===von&&b===bis)return;von=a;bis=b;r.min=a;r.max=b;r.disabled=a===b;r.value=hole();r.style.setProperty('--w',b>a?Math.min(1,Math.max(0,(hole()-a)/(b-a))):0);};return l;}
  // ---------- Scheiben
  {const g=neueGruppe('scheiben','Scheiben');g.blick='scheiben';const S=Math.round(TOENUNG_SERIE*100),w=v=>v===S?'wie ab Werk':v<12?'klar':v<S?'heller':v<62?'getönt':v<88?'stark getönt':'fast schwarz',lies_=k=>Math.round((U.glas[k]??TOENUNG_SERIE)*100),s=v=>v===S?null:v/100;
   regler(g.el,'Seiten und Heck',0,100,1,()=>lies_('seite'),v=>U.toenung(s(v),U.glas.vorn),w,S);regler(g.el,'Frontscheibe',0,100,1,()=>lies_('vorn'),v=>U.toenung(U.glas.seite,s(v)),w,S);
@@ -124,7 +130,9 @@ export function werkstatt(kern,seite){
  function vorschlag(s){const o={farben:{},art:{},glas:{seite:null,vorn:null},hoehe:0};for(const w of Object.values(KURZ)){let v=s.farben?.[w];if(v&&typeof v==='object'){const a=Array.isArray(v)?v[1]:v.art;v=Array.isArray(v)?v[0]:v.farbe;if(LACKART[a])o.art[w]=a;}if(HEX.test(v||''))o.farben[w]=v.toLowerCase();if(LACKART[s.art?.[w]])o.art[w]=s.art[w];}
   const g=s.glas;if(typeof g==='number')o.glas.seite=klemm(g);else if(g&&typeof g==='object'){for(const k of['seite','vorn'])if(typeof g[k]==='number')o.glas[k]=klemm(g[k]);}if(typeof s.hoehe==='number')o.hoehe=klemm(s.hoehe,-.06,.12);return o;}
  /** ganzer Satz; Leder und Naht bleiben, wenn der Satz dazu nichts vorschlägt */
- function ganzerSatz(id,farben=true){const s=U.satz(id);if(!s)return Promise.resolve(false);if(farben){const v=vorschlag(s);for(const w of['leder','naht'])if(!v.farben[w]&&U.farben[w])v.farben[w]=U.farben[w];return Promise.all([U.ganz(id),(async()=>{const w=PLAETZE.map(p=>U.teilVon(p.id,id)&&U.hole(id,p.id).catch(()=>{}));await Promise.race([Promise.all(w),new Promise(k=>setTimeout(k,2500))]);if(!PLAETZE.some(p=>U.platz[p.id].wunsch===id))return;U.faerbe(v,WEICH);})()]).then(([a])=>a);}return U.ganz(id);}
+ function ganzerSatz(id,farben=true){const s=U.satz(id);if(!s)return Promise.resolve(false);if(farben){const v=vorschlag(s),vor=U.stand();for(const w of['leder','naht'])if(!v.farben[w]&&U.farben[w])v.farben[w]=U.farben[w];return Promise.all([U.ganz(id),(async()=>{const w=PLAETZE.map(p=>U.teilVon(p.id,id)&&U.hole(id,p.id).catch(()=>{}));await Promise.race([Promise.all(w),new Promise(k=>setTimeout(k,2500))]);if(!PLAETZE.some(p=>U.platz[p.id].wunsch===id))return;
+   for(const w of Object.values(KURZ))if(U.farben[w]!==vor.farben[w]||U.ART[w]!==vor.art[w]){v.farben[w]=U.farben[w];v.art[w]=U.ART[w];}for(const k of['seite','vorn'])if(U.glas[k]!==vor.glas[k])v.glas[k]=U.glas[k];if(U.lage.y!==vor.hoehe)v.hoehe=U.lage.y;      // was während des Ladens von Hand gewählt wurde, gilt
+   U.faerbe(v,WEICH);})()]).then(([a])=>a);}return U.ganz(id);}
  const satzWaehlen=mitVorf(async id=>{if(BLICK[ansicht]?.teile||ansicht==='innen')schau('ganz');for(const w in artFest)artFest[w]=null;const ok=await ganzerSatz(id,mitFarben);if(!ok&&U.fehlend.size)fehler();});
  // ---------- Mehr: Zurück, Teilen, Hinweise
  {const g=neueGruppe('mehr','Mehr');g.el.append(mehr);const r=mehr.querySelector('.leiste'),t=knopf(null,'Link kopieren',teilen);t.id='ws-link';r.prepend(t);const z=el('input','ws-linktext');z.readOnly=true;z.hidden=true;z.setAttribute('aria-label','Link zu diesem Stand');r.after(z);
@@ -134,7 +142,7 @@ export function werkstatt(kern,seite){
  unten.setAttribute('role','group');unten.setAttribute('aria-label','Werkstatt');mehrB.setAttribute('aria-pressed','false');
  const zurueckholen=(text,alt)=>(melde(text,'Rückgängig',()=>lade(alt,WEICH).then(ok=>ok||fehler()),60000),meldung.dataset.art='zurueck');
  /** ganzen Stand anwenden; ohne Katalog nur die Farben, die Teile folgen, sobald er da ist */
- const lade=(s,o)=>{if(katalogDa){offen=null;return U.lade(s,o);}offen=Object.keys(s.wahl||{}).length?s.wahl:null;U.faerbe(s,o);return Promise.resolve(true);};
+ const lade=(s,o)=>{if(katalogDa||U.katalog.saetze.length){offen=null;return U.lade(s,o);}offen=Object.keys(s.wahl||{}).length?s.wahl:null;U.faerbe(s,o);return Promise.resolve(true);};
  function mischen(){const alt=stand(),z=L=>L[Math.floor(Math.random()*L.length)],w={};for(const p of PLAETZE){const S=U.katalog.saetze.filter(s=>U.teilVon(p.id,s.id)).map(s=>s.id);w[p.id]=S.length&&Math.random()<.78?z(S):'';}offen=null;for(const k in artFest)artFest[k]=null;
   const l=z(LACKE.slice(1)),q=z(LACKE.slice(1)),f=z(FELGEN),b=z(SATTEL),g=[null,.55,.7,.85][Math.floor(Math.random()*4)];schauGanz();lade({wahl:w,farben:{lack:l[1],zweitlack:q[1],felge:f[1],sattel:b[1],leder:U.farben.leder,naht:U.farben.naht},art:{lack:l[2],zweitlack:q[2],felge:f[2]},glas:{seite:g,vorn:null},hoehe:0},WEICH).then(ok=>ok?zurueckholen('Neu gemischt.',alt):fehler());}
  const schauGanz=()=>{if(BLICK[ansicht]?.teile||ansicht==='innen')schau('ganz');};
@@ -170,22 +178,25 @@ export function werkstatt(kern,seite){
   an(){const k=$('karte');platzhalter??=document.createComment('ws');tafel.replaceWith(platzhalter);k.replaceChildren(tafel);k.classList.add('ws-karte');k.setAttribute('aria-live','off');k.hidden=matchMedia('(max-width:760px),(max-height:480px)').matches;if(gruppe==='mehr')oeffne(letzte);
    const c=kern.controls;kontrolle={enablePan:c.enablePan,minDistance:c.minDistance,maxDistance:c.maxDistance,maxPolarAngle:c.maxPolarAngle};Object.assign(c,{enabled:true,enablePan:true,screenSpacePanning:true,minDistance:.35,maxDistance:16,maxPolarAngle:Math.PI-.02});c.addEventListener('start',selbst);
    if(stelle){stelle.value=0;}kern.setT(0);tuerAn=ansicht==='innen';eigen=false;neu();requestAnimationFrame(()=>{if(app.tief==='werkstatt')schau(BLICK[ansicht]?ansicht:'ganz');});},
-  aus(){const k=$('karte'),c=kern.controls;platzhalter.replaceWith(tafel);k.classList.remove('ws-karte');k.setAttribute('aria-live','polite');k.replaceChildren();Object.assign(c,kontrolle);c.removeEventListener('start',selbst);tuerAn=false;for(const n in klapp.soll)klapp.soll[n]=0;for(const n in klapp.ist)klapp.ist[n]=0;bewege(1);lichtAn=false;licht();Fa()?.licht.aus();lichtLaeuft=false;kern.setT(0);if(ansicht==='unten'||!ansicht)ansicht='ganz';if(ansicht==='innen')klapp.soll.tuer=1;neu();},
+  aus(){const k=$('karte'),c=kern.controls;platzhalter.replaceWith(tafel);k.classList.remove('ws-karte');k.setAttribute('aria-live','polite');k.replaceChildren();Object.assign(c,kontrolle);c.removeEventListener('start',selbst);tuerAn=false;for(const n in klapp.soll)klapp.soll[n]=0;for(const n in klapp.ist)klapp.ist[n]=0;F()?.stelle('tuer',0);bewege(1);lichtAn=false;licht();Fa()?.licht.aus();lichtLaeuft=false;kern.setT(0);if(ansicht==='unten'||!ansicht)ansicht='ganz';if(ansicht==='innen')klapp.soll.tuer=1;neu();},
   tipp(ray){const L=[];for(const p of kern.parts)if(p.node.visible)L.push(...p.meshes);tippe(ray.intersectObjects(L,false)[0]?.object.userData.part);},taste:()=>false,
   passt(sofort){if(eigen||kern.fliegt&&!sofort)return;const b=LD.b||{};fliege(LD.az,LD.el,b,sofort===true?1:320);}
  };
  const selbst=()=>{eigen=true;neu();};
- kern.haken.takt.push(dt=>app.tief==='werkstatt'&&imVollbild(dt));kern.haken.apply.push(()=>{if(app.tief==='werkstatt'&&lichtLaeuft)Fa()?.licht.anwenden();});
+ kern.haken.takt.push(dt=>app.tief==='werkstatt'?imVollbild(dt):!!app.tief&&U.takt(dt));kern.haken.apply.push(()=>{if(app.tief==='werkstatt'&&lichtLaeuft)Fa()?.licht.anwenden();});
  const Z=kern.controls.target;
  function imVollbild(dt){let b=takt(dt);const f=Fa();if(f&&(lichtAn||lichtLaeuft)){lichtLaeuft=true;if(f.licht.takt(dt,false))b=true;if(!lichtAn&&f.licht.L.every(l=>!l.w)){f.licht.aus();lichtLaeuft=false;}}
   // Ziel in der Nähe des Autos halten, damit niemand es aus den Augen verliert
   const w=state.t*2.2,x=klemm(Z.x,-.6-w,5.3+w),y=klemm(Z.y,-.3-w,1.9+w),z=klemm(Z.z,-1.4-w,1.4+w);if(x!==Z.x||y!==Z.y||z!==Z.z){const c=kern.camera.position;c.x+=x-Z.x;c.y+=y-Z.y;c.z+=z-Z.z;Z.set(x,y,z);b=true;}
   const m=[unter(),zuOffen()].join();if(m!==merkA){merkA=m;kern.apply();}return b;}
- function bewege(dt){let b=false;const f=F();if(!f)return false;for(const k in klapp.ist){const a=klapp.ist[k],z=klapp.soll[k];if(a===z&&dt<1)continue;const n=calm||dt>=1?z:Math.abs(z-a)<dt*1.15?z:a+Math.sign(z-a)*dt*1.15;klapp.ist[k]=n;b=true;const q=n*n*(3-2*n)*VOLL(k),id=k==='heck'?'heckdeckel':k;if(k==='tuer'&&!app.tief)f.stelle('tuer',q,'links');else f.stelle(id,q);}return b;}
+ function bewege(dt){let b=false;const f=F();if(!f)return false;for(const k in klapp.ist){const a=klapp.ist[k],z=klapp.soll[k];if(a===z&&dt<1&&!(z&&VOLL(k)&&!f.wert(k==='heck'?'heckdeckel':k,'links')))continue;      // offen gewollt, aber im Cockpit inzwischen geschlossen: neu stellen
+  const n=calm||dt>=1?z:Math.abs(z-a)<dt*1.15?z:a+Math.sign(z-a)*dt*1.15;klapp.ist[k]=n;b=true;const q=n*n*(3-2*n)*VOLL(k),id=k==='heck'?'heckdeckel':k;if(k==='tuer'&&!app.tief)f.stelle('tuer',q,'links');else f.stelle(id,q);}return b;}
  /** Antippen am Auto: das Teil bestimmt, was sich öffnet */
  function tippe(p){if(!p)return;const n=p.name,id=PLAETZE.find(q=>U.TEILE[q.id].includes(n))?.id;if(/scheibe/i.test(n)&&n!=='Bremsscheibe vorn'&&n!=='Bremsscheibe hinten'){oeffne('scheiben','',true);return;}if(/^Brems/.test(n)){oeffne('raeder','bremsen',true);return;}if(id==='felgen'||id==='reifen'){oeffne('raeder',G.raeder.felder[id].b.hidden?'felgen':id,true);return;}if(p.g==='I'){oeffne('innen','',true);return;}
   if(id&&PLATZWORT().some(q=>q.id===id)){platzwahl=id;oeffne('umbau','teile',true);}else if(p.g==='K')oeffne('lack');}
 
+ // Drehung, „Das Rad“: der Text nennt die Felgen, die am Auto sind
+ {const p=$('rad-text'),serie=p?.textContent;if(p)auffrischen.push(()=>{const z=U.platz.felgen,t=z.teil?`${z.teil.name}, aus dem Satz ${U.satz(z.satz)?.name||''}.`:serie;if(p.textContent!==t)p.textContent=t;});}
  // ---------- Auffrischen, Takt
  function neu(){if(!W_bereit)return;for(const f of auffrischen)f();if(feld)for(const f of feld)f();}
  let hoehenK='';const maske=()=>PLAETZE.map(p=>U.platz[p.id].satz).join()+U.lage.y;
@@ -194,8 +205,9 @@ export function werkstatt(kern,seite){
  W_bereit=true;oeffne('lack');hoehenK=maske();if(geteilt)merke();
 
  // ---------- Teile im Hintergrund: erst wenn das Auto steht
+ let ruht=false;      // nach vier vergeblichen Versuchen; beim nächsten Betreten der Werkstatt geht es weiter
  async function nachladen(n=0){
-  try{await U.katalogLaden();katalogDa=true;neu();}catch(e){if(n<3)setTimeout(()=>{if(!katalogDa)nachladen(n+1);},15000*(n+1));return;}
+  ruht=false;try{await U.katalogLaden();katalogDa=true;neu();}catch(e){if(n<3)setTimeout(()=>{if(!katalogDa)nachladen(n+1);},15000*(n+1));else ruht=true;return;}
   if(offen){const lauf=U.mehrere(offen);offen=null;const ok=await lauf;merke();if(!ok&&imAbschnitt)fehler();}}
  if(geteilt&&lager.hole(EIGEN))setTimeout(()=>melde('Stand aus dem Link geladen.','Eigenen zurückholen',()=>{const s=lies(lager.hole(EIGEN)||'');lager.setze(EIGEN,null);if(s)lade(s,WEICH).then(ok=>ok||fehler());},0),0);
  // Link in der schon offenen Seite: der Browser meldet nur eine neue Sprungmarke
@@ -215,7 +227,7 @@ export function werkstatt(kern,seite){
 
  return W={U,bereich,leiste,takt,tippe,tipp:tippe,oeffne,waehle,satzWaehlen,ganzerSatz,mischen,stand,melde,vorfuehren,abbrechen,nachladen,lade,kodiere,lies,link:()=>W_link(),schau,get geteilt(){return!!geteilt;},get ansicht(){return ansicht;},get gruppe(){return gruppe;},get laeuft(){return!!vorf;},klapp,
   /** Betreten und Verlassen des Abschnitts: beim Weggehen schließt sich die Tür */
-  da(an){if(an===imAbschnitt)return;imAbschnitt=an;if(an){if(U.fehlend.size)fehler();}else{klapp.soll.tuer=0;klapp.ist.tuer=0;F()?.stelle('tuer',0);seite.offen(0);if(ansicht==='innen'){ansicht='';if(gruppe==='innen')oeffne('lack');}ansicht='';seite.blick(null);}},
+  da(an){if(an===imAbschnitt)return;imAbschnitt=an;if(an){if(ruht)nachladen(3);if(U.fehlend.size)fehler();}else{klapp.soll.tuer=0;klapp.ist.tuer=0;F()?.stelle('tuer',0);seite.offen(0);if(ansicht==='innen'){ansicht='';if(gruppe==='innen')oeffne('lack');}ansicht='';seite.blick(null);}},
   /** Hand am Auto: die Fahrt zum Platz endet, der Blick gehört dem Betrachter */
   selbst(){eigen=true;}};
 }
